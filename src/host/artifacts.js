@@ -86,6 +86,10 @@ export async function artifactAction(args) {
       `交接物必须落在 .project_memory/tmp/ 内（不散落项目根）：${rawPath}`, { path: rawPath, tmpRoot }) }
   }
   if (args.action === 'create') {
+    // 交接物创建 .project_memory/tmp/ 时自动认领 .project_memory/ 所有权，
+    // 使后续 ec_memory init/write 走同一目录（零降级目录）。
+    const { ensureOwnerDir } = await import('./memory.js')
+    await ensureOwnerDir(root, joinFor(root, '.project_memory'))
     if (await backendExists(root, safe)) {
       const err = await registerPointer(args, safe, kind)
       if (err) return { ok: false, error: err }

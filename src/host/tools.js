@@ -42,10 +42,11 @@ export function createEcTools({ store, gate }) {
     description: '查询当前工程阶段与门状态、初始化缺失的 state.json、尝试过门、取下一个应启动的岗位，或开新任务（重置状态）；门未过时拒绝进入下游动作。固定两层八角色：前台（第 0 岗）→ 主控（第 1 岗）→ 六执行岗；DSH 原生异步委派，不做能力分流。识别到用户提出新需求时，先调 mode=new-task 归档旧状态并重置，再严格按六执行岗流水线推进——不允许跳过任何岗位，小任务也要逐岗走完。',
     parameters: {
       mode: {
-        type: 'string', enum: ['query', 'init-state', 'confirm-gate', 'next-role', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated', 'compliance'], default: 'query',
-        description: 'query=只读状态（含 stateFileExists）；init-state=仅当 <root>/.ec-state/state.json 不存在时原子写一次初始状态（先过宿主 cwd 守卫，不依赖内存绑定；已存在返回 STATE_EXISTS）；confirm-gate=记录门放行；next-role=返回下一执行岗位；new-task=归档旧 state 并重置；tdd=记录 TDD 红灯；green=记录测试转绿；verify=记录一条验证证据；plan=落盘结构化 PLAN 单元；memory-updated=主控登记工程记忆已更新；compliance=收尾门合规硬判定',
+        type: 'string', enum: ['query', 'init-state', 'confirm-gate', 'next-role', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated', 'go-no-go', 'compliance'], default: 'query',
+        description: 'query=只读状态（含 stateFileExists）；init-state=仅当 <root>/.ec-state/state.json 不存在时原子写一次初始状态（先过宿主 cwd 守卫，不依赖内存绑定；已存在返回 STATE_EXISTS）；confirm-gate=记录门放行；next-role=返回下一执行岗位；new-task=归档旧 state 并重置；tdd=记录 TDD 红灯；green=记录测试转绿；verify=记录一条验证证据；plan=落盘结构化 PLAN 单元；memory-updated=主控登记工程记忆已更新；go-no-go=主控拍板发布决策（approve/reject，须给 decisionBasis）；compliance=收尾门合规硬判定',
       },
       gate: { type: 'string', enum: ['G1', 'G2', 'G3'], description: 'confirm-gate 时必填' },
+      decision: { type: 'string', enum: ['approve', 'reject'], description: 'mode=go-no-go 时必填：显式发布决策' },
       command: { type: 'string', description: 'mode=verify 及 G3 confirm-gate 时必填：本次真实运行的命令' },
       userConfirmed: { type: 'boolean', description: '仅 gateAuthority=user 时 G1/G2 必填：确认卡由人点过才置 true' },
       decisionBasis: { type: 'string', description: '默认 gateAuthority=controller 时 G1/G2 必填：主控拍板落盘依据指针' },
@@ -130,6 +131,10 @@ export function createEcTools({ store, gate }) {
           return r.ok ? { ok: true, mode, memoryUpdatedByController: r.value.memoryUpdatedByController, stage: r.value.stage } : r
         }
         if (mode === 'compliance') return await gate.checkCompliance(root)
+        if (mode === 'go-no-go') {
+          const r = await gate.confirmGoNoGo(root, args.decision, args.decisionBasis, { userConfirmed: args.userConfirmed })
+          return r.ok ? { ok: true, mode, releaseDecision: r.value.releaseDecision, stage: r.value.stage, state: r.value } : r
+        }
         if (mode === 'confirm-gate') {
           if (!args.gate) return { ok: false, error: ecError('INVALID_INPUT', 'confirm-gate 须指定 gate', {}) }
           if (args.gate === 'G3') {

@@ -8,7 +8,7 @@
 
 /** ec_stage 写模式集合（含 init-state）。 */
 export const STAGE_WRITE_MODES = Object.freeze(new Set([
-  'init-state', 'confirm-gate', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated',
+  'init-state', 'confirm-gate', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated', 'go-no-go',
 ]))
 
 /** 不经 PANEL_NOT_BOUND 的特殊初始化模式。 */

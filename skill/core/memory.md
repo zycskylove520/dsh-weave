@@ -8,7 +8,7 @@
 - **6 个职责目录**：`architecture/` / `conventions/` / `api-contracts/` / `data-model/` / `testing/` / `build/`（build 独立于 architecture；按主题分文件，overview.md 只留总览指针）
 - **3 个根文件**：`INDEX.md`（导航）/ `status.md`（项目状况快照）/ `open-questions.md`（框架问题清单）
 - **`tmp/`**：执行临时产物区（PLAN / PROGRESS / GATE-LOG / VERIFY-LOG / BRIEF / FINDINGS / notes 等），不进规范层、INDEX 不登记、可清理
-- 目录所有权标记：空文件 `.weave`（存在即一语织物创建/接管；目录存在但无标记绝不写入，改用 `.project_memory_engineer/` 并同样打标记）
+- 目录所有权标记：空文件 `.weave`（存在即一语织物创建/接管；目录已存在但无标记时自动认领并补写标记，统一落 `.project_memory/`，无降级目录）
 
 ## 2. 内容规格（五件套）
 

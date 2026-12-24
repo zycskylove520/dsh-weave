@@ -491,6 +491,14 @@ describe('M4 · 完整 G1→G2→G3 编排（未绑定/已绑定前后对照）'
       const memUpdated = await call(rig, 'ec_stage', { mode: 'memory-updated', projectRoot: root })
       assert.equal(memUpdated.ok, true)
       assert.equal(memUpdated.memoryUpdatedByController, true)
+      const planDone = await call(rig, 'ec_stage', {
+        mode: 'plan', projectRoot: root,
+        units: [
+          { id: 'P1', target: '页面骨架', ownerFiles: ['index.html'], acceptance: '相对路径正确', status: 'done', constraints: [] },
+          { id: 'P2', target: '逻辑与样式', ownerFiles: ['app.js', 'style.css'], acceptance: '语法通过', status: 'done', constraints: [] },
+        ],
+      })
+      assert.equal(planDone.ok, true)
 
       // 尚未写 GATE-LOG → compliance 不通过
       const compBefore = await call(rig, 'ec_stage', { mode: 'compliance', projectRoot: root })

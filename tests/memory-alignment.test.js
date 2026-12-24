@@ -1,6 +1,6 @@
 /**
  * tests/memory-alignment.test.js —— 工程记忆系统规范的回归测试。
- * 覆盖：6 职责目录+3 根文件+tmp（P0-1）、所有权标记与冲突降级（P0-2）、
+ * 覆盖：6 职责目录+3 根文件+tmp（P0-1）、所有权标记自动认领（P0-2）、
  * 执行产物默认 tmp 落点+PROGRESS（P0-3）、五件套与四条硬约束校验（P0-4）、
  * recall 检索套用（P0-5）、state v2 schema、状态目录 .ec-state、GATE-LOG tmp 落点。
  *
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   memoryAction, memoryPathOf, validateMemoryEntry, normalizeMemoryContent,
-  ROOT_FILES, DUTY_DIRS, TMP_DIR, OWNER_MARKER, MEMORY_DIR_NAME, MEMORY_FALLBACK_DIR_NAME,
+  ROOT_FILES, DUTY_DIRS, TMP_DIR, OWNER_MARKER, MEMORY_DIR_NAME,
 } from '../src/host/memory.js'
 import { artifactAction } from '../src/host/artifacts.js'
 import { metricsAction, gateLogPathOf } from '../src/host/metrics.js'
@@ -50,7 +50,7 @@ describe('P0-1 记忆目录结构 · init 建 6 职责目录 + 3 根文件 + tmp
     for (const f of ROOT_FILES) {
       assert.ok(existsSync(join(dir, f)), `根文件 ${f} 必须建`)
     }
-    assert.equal(r.fallback, false)
+    assert.equal(r.fallback, undefined)
     assert.deepEqual(r.dirs, [...DUTY_DIRS, TMP_DIR])
   })
 
@@ -97,37 +97,35 @@ describe('远端落盘防坑 · 裸 POSIX 路径告警', () => {
   // 此处不重复，也不发起真实远程 I/O（无 subprocess mock 时会抛）。
 })
 
-describe('P0-2 所有权标记 · 无标记目录拒写 + 冲突降级', () => {
-  test('已存在无标记 .project_memory 目录：write 降级到 .project_memory_engineer，绝不写进别人目录', async () => {
+describe('P0-2 所有权标记 · 自动认领，零降级目录', () => {
+  test('已存在无标记 .project_memory 目录：write 自动认领并写进主目录', async () => {
     const root = freshRoot()
     const dir = join(root, MEMORY_DIR_NAME)
     mkdirSync(dir)
     writeFileSync(join(dir, '别人放的.md'), 'keep', 'utf8')
     const r = await memoryAction({ action: 'write', projectRoot: root, layer: 'index', content: GOOD_ENTRY })
     assert.equal(r.ok, true, JSON.stringify(r.error))
-    assert.equal(r.fallback, true)
-    assert.ok(r.path.includes(MEMORY_FALLBACK_DIR_NAME))
+    assert.equal(r.fallback, undefined)
+    assert.equal(r.dir, dir)
     assert.ok(existsSync(join(dir, '别人放的.md')))
-    assert.ok(!existsSync(join(dir, OWNER_MARKER)), '不得擅自给别人的目录打标记')
-    assert.ok(existsSync(join(root, MEMORY_FALLBACK_DIR_NAME, OWNER_MARKER)), '降级目录必须打标记')
+    assert.ok(existsSync(join(dir, OWNER_MARKER)), '自动打所有权标记')
   })
 
-  test('主目录与降级目录都无标记占用：STORAGE_BLOCKED 拒绝', async () => {
+  test('主目录无标记时 init 自动认领，不产生任何降级目录', async () => {
     const root = freshRoot()
     mkdirSync(join(root, MEMORY_DIR_NAME))
-    mkdirSync(join(root, MEMORY_FALLBACK_DIR_NAME))
-    const r = await memoryAction({ action: 'write', projectRoot: root, layer: 'index', content: GOOD_ENTRY })
-    assert.equal(r.ok, false)
-    assert.equal(r.error.code, 'STORAGE_BLOCKED')
+    const r = await memoryAction({ action: 'init', projectRoot: root })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    assert.equal(r.dir, join(root, MEMORY_DIR_NAME))
+    assert.ok(existsSync(join(root, MEMORY_DIR_NAME, OWNER_MARKER)))
   })
 
-  test('主目录被普通文件占用：init 降级到 .project_memory_engineer 并打标记', async () => {
+  test('主目录被普通文件占用：init 返回 STORAGE_UNAVAILABLE，不降级', async () => {
     const root = freshRoot()
     writeFileSync(join(root, MEMORY_DIR_NAME), '占坑', 'utf8')
     const r = await memoryAction({ action: 'init', projectRoot: root })
-    assert.equal(r.ok, true, JSON.stringify(r.error))
-    assert.equal(r.fallback, true)
-    assert.ok(existsSync(join(root, MEMORY_FALLBACK_DIR_NAME, OWNER_MARKER)))
+    assert.equal(r.ok, false)
+    assert.equal(r.error.code, 'STORAGE_UNAVAILABLE')
   })
 
   test('write 目标目录缺失时自动建目录并打标记', async () => {

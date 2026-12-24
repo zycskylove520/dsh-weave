@@ -31,11 +31,11 @@ describe('需求1：织物模式首轮入口（零口令）', () => {
     assert.ok(/不再询问|直接/.test(prompt), `缺"直接建库不问"纪律：${prompt}`)
     assert.ok(/已有项目代码.*没有 \.project_memory/.test(prompt), `缺"有代码无记忆库"分支：${prompt}`)
   })
-  test('promptSection 明确写出：空目录 / 已有记忆库才询问用户', async () => {
+  test('promptSection 明确写出：空目录交产品岗澄清；已有记忆库免确认项目根、意图不明才弹窗', async () => {
     const root = freshRoot()
     const prompt = weavePromptOf(root)
-    assert.ok(/目录是空的.*才问用户/.test(prompt), `缺"空目录才问"分支：${prompt}`)
-    assert.ok(/已有 \.project_memory.*才问用户/.test(prompt), `缺"已有记忆库才问"分支：${prompt}`)
+    assert.ok(/目录是空的.*产品岗主导需求澄清/.test(prompt), `缺"空目录交产品岗澄清"分支：${prompt}`)
+    assert.ok(/已有 `\.project_memory\/`.*不再弹项目根确认框/.test(prompt), `缺"已有记忆库免确认"分支：${prompt}`)
   })
   test('未绑定工程根：注入织物模式首轮入口与两层八角色，零已绑定阶段数字', async () => {
     const prompt = weavePromptOf(null)
@@ -49,7 +49,7 @@ describe('需求1：织物模式首轮入口（零口令）', () => {
     const root = freshRoot()
     const prompt = weavePromptOf(root)
     assert.ok(/两段式/.test(prompt), `缺两段式声明：${prompt}`)
-    assert.ok(/确认项目根.*强制前置|强制前置.*确认项目根/.test(prompt), `缺前置声明：${prompt}`)
+    assert.ok(/确定项目根.*强制前置|强制前置.*确定项目根/.test(prompt), `缺前置声明：${prompt}`)
     assert.ok(/不可省略|用户确认前不得写任何文件/.test(prompt), prompt)
   })
 })

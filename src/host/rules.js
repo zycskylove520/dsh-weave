@@ -234,6 +234,9 @@ export function gateComplianceOf(state, gateLog = []) {
   if (state?.artifacts?.plan && !(Array.isArray(state?.plan) && state.plan.length)) {
     basisOk = false; missing.push('PLAN.md 已登记但 state.plan 为空（须调 ec_stage(mode="plan", units) 同步）')
   }
+  if (Array.isArray(state?.plan) && state.plan.length > 0 && state.plan.some((u) => u?.status !== 'done')) {
+    basisOk = false; missing.push('state.plan 存在未标 done 的单元（交付前须同步单元状态为 done）')
+  }
 
   // 3) 拦住闭合：每条拦住行之后须有同门「通过」行
   let closure = true

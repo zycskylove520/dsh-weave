@@ -4,7 +4,7 @@
  * 按工程记忆系统规范实现（6 职责目录 + 3 根文件 + tmp，五件套与检索闭环）：
  *   - 6 个标准职责目录 + 3 根文件，全部建、内容可薄但不缺位；
  *   - 执行临时产物统一放 .project_memory/tmp/（不进规范层、INDEX 不登记、可清理）；
- *   - 目录所有权用空文件 .weave 标记：无标记目录绝不写入，降级到 .project_memory_engineer/；
+ *   - 目录所有权用空文件 .weave 标记：无标记目录自动认领，统一落 .project_memory/；
  *   - 每条陈述五件套（稳定 id + kind + 陈述 + 证据 + 日期与事实等级）+ 四条硬约束；
  *   - 写码前检索套用：recall 返回结构化命中（id/kind/文件）供 agent 列入 PLAN.constraints。
  *
@@ -20,9 +20,8 @@ import {
 } from './fs-backend.js'
 import { parseRemoteRoot } from './remote-fs.js'
 
-/** 记忆根目录名与冲突降级目录名。 */
+/** 记忆根目录名（唯一，无降级目录）。 */
 export const MEMORY_DIR_NAME = '.project_memory'
-export const MEMORY_FALLBACK_DIR_NAME = '.project_memory_engineer'
 /** 目录所有权标记（空文件）：存在即"本 skill 创建/接管"（init-project-memory.md:10）。 */
 export const OWNER_MARKER = '.weave'
 
@@ -161,51 +160,30 @@ const OVERVIEW_WARN_BYTES = 2000
  * @returns {'missing'|'available'|'unavailable'}
  */
 import { existsSync, statSync } from 'node:fs'
-/** 同步目录可用性（供 memoryPathOf 与本地测试；远程走异步版）。 */
-function dirAvailabilitySync(dir) {
-  if (!existsSync(dir)) return 'missing'
-  if (!statSync(dir).isDirectory()) return 'unavailable'
-  return existsSync(joinFor(dir, OWNER_MARKER)) ? 'available' : 'unavailable'
-}
-/** 异步目录可用性（远程标签走 fs-backend）。 */
-async function dirAvailability(projectRoot, dir) {
-  if (!(await backendExists(projectRoot, dir))) return 'missing'
-  if (!(await backendIsDirectory(projectRoot, dir))) return 'unavailable'
-  return (await backendExists(projectRoot, joinFor(dir, OWNER_MARKER))) ? 'available' : 'unavailable'
-}
-
 /**
  * 建目录并第一步写入所有权标记（空文件）。
  * @param {string} projectRoot 项目根标签
  * @param {string} dir 目录绝对路径
  * @returns {Promise<void>}
  */
-async function ensureOwnerDir(projectRoot, dir) {
+export async function ensureOwnerDir(projectRoot, dir) {
   await backendMkdir(projectRoot, dir)
   const marker = joinFor(dir, OWNER_MARKER)
   if (!(await backendExists(projectRoot, marker))) await backendWriteFile(projectRoot, marker, '')
 }
 
 /**
- * 解析记忆目标路径（纯函数，无写副作用）：主目录须带标记；无标记时解析到降级目录。
+ * 解析记忆目标路径（纯函数，无写副作用）：统一落 .project_memory/，无降级目录。
  * 目录不存在时只返回 missing=true，不创建——创建由 write/init 负责（只读操作零副作用）。
  * @param {string} projectRoot 项目根标签
  * @param {string} layer 层名（根文件 / 职责目录 / tmp）
  * @param {string} [file] 职责目录内文件名（安全 basename）
- * @returns {{path: string, dir: string, fallback: boolean, blocked: boolean, missing: boolean}} 目标与状态
+ * @returns {{path: string, dir: string, blocked: boolean, missing: boolean}} 目标与状态
  */
 export function memoryPathOf(projectRoot, layer, file) {
   const root = safePathWithin(projectRoot, projectRoot) || projectRoot
-  let dir = joinFor(root, MEMORY_DIR_NAME)
-  let fallback = false
-  let blocked = false
-  let avail = dirAvailabilitySync(dir)
-  if (avail === 'unavailable') {
-    dir = joinFor(root, MEMORY_FALLBACK_DIR_NAME)
-    fallback = true
-    avail = dirAvailabilitySync(dir)
-    if (avail === 'unavailable') blocked = true
-  }
+  const dir = joinFor(root, MEMORY_DIR_NAME)
+  const missing = !existsSync(dir)
   let rel
   if (ROOT_LAYER_FILE[layer]) {
     rel = ROOT_LAYER_FILE[layer]
@@ -213,36 +191,18 @@ export function memoryPathOf(projectRoot, layer, file) {
     const name = String(file ?? '').trim() || 'overview'
     rel = `${layer}/${name}.md`
   }
-  return { path: joinFor(dir, rel), dir, fallback, blocked, missing: avail === 'missing' }
+  return { path: joinFor(dir, rel), dir, blocked: false, missing }
 }
 
 /** memoryPathOf 的异步版：目录可用性经 fs-backend（远程标签走远端），供 memoryAction 使用。 */
 async function memoryTargetOf(projectRoot, layer, file) {
   const root = safePathWithin(projectRoot, projectRoot) || projectRoot
-  let dir = joinFor(root, MEMORY_DIR_NAME)
-  let fallback = false
-  let blocked = false
-  let avail = await dirAvailability(projectRoot, dir)
-  const fallbackDir = joinFor(root, MEMORY_FALLBACK_DIR_NAME)
-  const fallbackAvail = await dirAvailability(projectRoot, fallbackDir)
-  // 主目录不可用（无标记占用）**或**主目录尚不存在但降级目录已存在且有标记时，选降级目录。
-  // 后者是远程搬迁场景：记忆已搬到 .project_memory_engineer/，主目录在远端根本不存在，
-  // 若仍按旧逻辑选主目录就会新建空库，把已搬迁的记忆"盖掉"（实测 T4）。
-  if (avail === 'unavailable' || (avail === 'missing' && fallbackAvail === 'available')) {
-    dir = fallbackDir
-    fallback = true
-    avail = fallbackAvail
-    if (avail === 'unavailable') blocked = true
-    // 不再静默降级：agent/用户能看见记忆落到了降级目录，而非主目录。
-    if (typeof console !== 'undefined' && typeof console.warn === 'function') {
-      console.warn(`[weave] 主记忆目录 ${joinFor(root, MEMORY_DIR_NAME)} 不可用（缺 ${OWNER_MARKER} 标记或被占用），`
-        + `已降级到 ${fallbackDir}；如需写回主目录，请先清理冲突并 init 建标记。`)
-    }
-  }
+  const dir = joinFor(root, MEMORY_DIR_NAME)
+  const missing = !(await backendExists(projectRoot, dir))
   let rel
   if (ROOT_LAYER_FILE[layer]) rel = ROOT_LAYER_FILE[layer]
   else if (DUTY_DIRS.includes(layer) || layer === TMP_DIR) rel = `${layer}/${String(file ?? '').trim() || 'overview'}.md`
-  return { path: joinFor(dir, rel), dir, fallback, blocked, missing: avail === 'missing' }
+  return { path: joinFor(dir, rel), dir, blocked: false, missing }
 }
 
 /**
@@ -471,41 +431,26 @@ async function memoryActionImpl(args) {
 
   if (action === 'init') {
     const primary = joinFor(rootSafe, MEMORY_DIR_NAME)
-    let dir = primary
-    let fallback = false
-    if (await dirAvailability(rootSafe, primary) === 'unavailable') {
-      dir = joinFor(rootSafe, MEMORY_FALLBACK_DIR_NAME)
-      fallback = true
-      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
-        console.warn(`[weave] init：主记忆目录 ${primary} 不可用（缺 ${OWNER_MARKER} 标记或被占用），`
-          + `已降级到 ${dir}；` + (await dirAvailability(rootSafe, dir) === 'available'
-            ? '将复用降级目录。' : '将新建降级目录。'))
-      }
-      if (await dirAvailability(rootSafe, dir) === 'unavailable') {
-        return { ok: false, error: ecError('STORAGE_BLOCKED',
-          '主记忆目录与降级目录均被占用或无所有权标记，拒绝写入', { primary, fallbackDir: dir }) }
-      }
-    }
     try {
-      await ensureOwnerDir(rootSafe, dir) // 新建目录第一步写标记
-      for (const d of DUTY_DIRS) await backendMkdir(rootSafe, joinFor(dir, d))
-      await backendMkdir(rootSafe, joinFor(dir, TMP_DIR))
+      await ensureOwnerDir(rootSafe, primary) // 新建/认领目录第一步写标记
+      for (const d of DUTY_DIRS) await backendMkdir(rootSafe, joinFor(primary, d))
+      await backendMkdir(rootSafe, joinFor(primary, TMP_DIR))
       const created = []
       // P1-2：职责目录的 overview 桩带边界声明（content-model §4），避免每篇 0 声明。
       // DUTY_BOUNDARY 已在模块顶部定义，isInitStub 共用，避免两处漂移。
       for (const d of DUTY_DIRS) {
-        const p = joinFor(dir, d, 'overview.md')
+        const p = joinFor(primary, d, 'overview.md')
         if (!(await backendExists(rootSafe, p))) {
           await backendWriteFile(rootSafe, p, `# ${d} 总览\n\n> ${DUTY_BOUNDARY[d]}\n\n`)
           created.push(`${d}/overview.md`)
         }
       }
       for (const rf of ROOT_FILES) {
-        const p = joinFor(dir, rf)
+        const p = joinFor(primary, rf)
         if (!(await backendExists(rootSafe, p))) { await backendWriteFile(rootSafe, p, rootFileTemplate(rf)); created.push(rf) }
       }
       return {
-        ok: true, action, path: joinFor(dir, 'INDEX.md'), dir, fallback,
+        ok: true, action, path: joinFor(primary, 'INDEX.md'), dir: primary,
         status: 'initialized', dirs: [...DUTY_DIRS, TMP_DIR], rootFiles: [...ROOT_FILES], created,
         // BUG-fix(lazy-init)：init 只建了空骨架，规范层还没有任何条目——必须当场把后续建库步骤
         // 回给 agent，否则骨架建完 agent 就当"建库完成"收工（promptSection 建库分支靠条目数判断，
@@ -519,7 +464,7 @@ async function memoryActionImpl(args) {
         ],
       }
     } catch (e) {
-      return { ok: false, error: ecError('STORAGE_UNAVAILABLE', `建记忆库失败：${e?.message ?? e}`, { path: dir }) }
+      return { ok: false, error: ecError('STORAGE_UNAVAILABLE', `建记忆库失败：${e?.message ?? e}`, { dir: primary }) }
     }
   }
 
@@ -544,17 +489,13 @@ async function memoryActionImpl(args) {
       return { ok: false, error: ecError('INVALID_INPUT', `非法职责文件名 ${file}（仅允许安全 basename）`, { file }) }
     }
     const target = await memoryTargetOf(rootSafe, layer, file)
-    if (target.blocked) {
-      return { ok: false, error: ecError('STORAGE_BLOCKED',
-        '记忆目录被占用且无所有权标记，拒绝写入（改用 .project_memory_engineer/ 或先 init）',
-        { dir: target.dir }) }
-    }
     const safe = safePathWithin(target.path, rootSafe)
     if (!safe || !safePathWithin(safe, target.dir)) {
       return { ok: false, error: ecError('PATH_OUT_OF_ROOT', `记忆路径越出工程记忆目录：${target.path}`, { path: target.path, dir: target.dir }) }
     }
     try {
-      if (target.missing) await ensureOwnerDir(rootSafe, target.dir)
+      // 自动认领：无论目录此前是否存在，写前都确保 .weave 标记存在（零降级目录）。
+      await ensureOwnerDir(rootSafe, target.dir)
       await backendMkdir(rootSafe, dirnameFor(safe))
       await backendWriteFile(rootSafe, safe, content.trimEnd() + '\n')
       // 分篇反馈：远程标签下 stat 走 readFile 长度近似，本地走 statSync。
@@ -574,7 +515,8 @@ async function memoryActionImpl(args) {
         }
       }
       return {
-        ok: true, action, path: safe, status: 'written', fallback: target.fallback,
+        ok: true, action, path: safe, status: 'written',
+        dir: target.dir,
         normalized: !isFree && content !== args.content,
         warnings: resultWarnings, layer,
       }
@@ -585,9 +527,6 @@ async function memoryActionImpl(args) {
 
   if (action === 'query') {
     const target = await memoryTargetOf(rootSafe, layer, file)
-    if (target.blocked) {
-      return { ok: false, error: ecError('STORAGE_BLOCKED', '记忆目录无所有权标记，拒绝读取', { dir: target.dir }) }
-    }
     const safe = safePathWithin(target.path, rootSafe)
     if (!safe || !safePathWithin(safe, target.dir)) {
       return { ok: false, error: ecError('PATH_OUT_OF_ROOT', `记忆路径越出工程记忆目录：${target.path}`, { path: target.path }) }
@@ -609,9 +548,8 @@ async function memoryActionImpl(args) {
   }
 
   if (action === 'recall') {
-    let dir = joinFor(rootSafe, MEMORY_DIR_NAME)
-    if (await dirAvailability(rootSafe, dir) !== 'available') dir = joinFor(rootSafe, MEMORY_FALLBACK_DIR_NAME)
-    if (await dirAvailability(rootSafe, dir) !== 'available') {
+    const dir = joinFor(rootSafe, MEMORY_DIR_NAME)
+    if (!(await backendExists(rootSafe, dir))) {
       return { ok: true, action: 'recall', hits: [], filesScanned: 0, status: 'no-memory', truncated: false }
     }
     const files = await collectMemoryFiles(rootSafe, dir)
@@ -705,13 +643,8 @@ async function memoryActionImpl(args) {
 
   if (action === 'audit') {
     // 建库自检的机械化版（init-project-memory.md 步 4）：结论附具体证据，不靠 agent 自述。
-    let dir = joinFor(rootSafe, MEMORY_DIR_NAME)
-    let fallback = false
-    if (await dirAvailability(rootSafe, dir) !== 'available') {
-      dir = joinFor(rootSafe, MEMORY_FALLBACK_DIR_NAME)
-      fallback = true
-    }
-    if (await dirAvailability(rootSafe, dir) !== 'available') {
+    const dir = joinFor(rootSafe, MEMORY_DIR_NAME)
+    if (!(await backendExists(rootSafe, dir))) {
       return { ok: true, action: 'audit', status: 'no-memory', missingDirs: [...DUTY_DIRS, ...ROOT_FILES], warnings: [], stats: {} }
     }
     const files = await collectMemoryFiles(rootSafe, dir)
@@ -832,7 +765,7 @@ async function memoryActionImpl(args) {
       - warnings.filter((w) => w.rule === 'no-five-part-entries').length * 8
       - (hasPlan ? 0 : 10))
     return {
-      ok: true, action: 'audit', status: 'audited', fallback,
+      ok: true, action: 'audit', status: 'audited',
       missingDirs, filesScanned: files.length, entriesScanned,
       stats: { listStyle, pureLineEvidence, hasPlan, pluginInternal, kinds, ruleRatio: Number(ruleRatio.toFixed(3)), recipes, recipesWithVerify, singleFileDumps, missingBoundary: missingBoundaryCount },
       qualityScore: score,
@@ -855,9 +788,6 @@ async function memoryActionImpl(args) {
       return { ok: false, error: ecError('INVALID_INPUT', `非法职责文件名 ${file}`, { file }) }
     }
     const target = await memoryTargetOf(rootSafe, layer, file)
-    if (target.blocked) {
-      return { ok: false, error: ecError('STORAGE_BLOCKED', '记忆目录无所有权标记，拒绝写入', { dir: target.dir }) }
-    }
     const safe = safePathWithin(target.path, rootSafe)
     if (!safe || !safePathWithin(safe, target.dir)) {
       return { ok: false, error: ecError('PATH_OUT_OF_ROOT', `记忆路径越出工程记忆目录：${target.path}`, { path: target.path }) }
