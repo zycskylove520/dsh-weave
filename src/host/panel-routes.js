@@ -1,6 +1,6 @@
 /**
  * panel-routes.js —— /api/weave HTTP/SSE 薄适配（CONTRACT §4/§5）。
- * 全部订阅与事件在内存；同源认证沿用 sameOriginOk/fenceReject；SSE 断连自动清理该 sid 全部订阅。
+ * 全部订阅与事件在内存；同源认证沿用 sameOriginOk/fenceReject；SSE 断连只清活跃流、保留显式订阅（卸载时统一 clearSession）。
  */
 import { DOMAIN_CODES, resolveAllowedRoot, statePathOf } from './gate-service.js'
 import { metricsAction } from './metrics.js'
@@ -98,6 +98,9 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
     }
     if (kind === 'gate' || kind === 'confirm-gate') {
       const gateId = String(body.gate ?? '').toUpperCase()
+      if (!['G1', 'G2', 'G3'].includes(gateId)) {
+        return { ok: false, error: { code: 'INVALID_INPUT', message: `须指定合法 gate：${gateId}`, details: { gate: gateId } } }
+      }
       if (gateId === 'G3') {
         return await gate.confirmG3(root, { command: String(body.command ?? ''), outputDigest: String(body.outputDigest ?? '') })
       }
@@ -170,7 +173,7 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
             // 显式订阅保留，切会话回来重连即可恢复面板。
             if (store.streams.get(sid) === res) closeSessionStream(store, sid)
           }
-          // 首帧前注册断连与错误清理，避免建流期间连接中断留下悬挂订阅。
+          // 首帧前注册断连与错误清理，避免建流期间连接中断留下悬挂流。
           req.on('close', cleanup)
           res.on?.('error', (e) => {
             warn(store, `SSE 连接错误(${sid}): ${e?.message ?? e}`)
@@ -198,6 +201,7 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
           const plan = replayPlanOf(store.events, lastEventId, store.nextEventId, {
             sessionId: sid,
             subscribedRoots: store.subscriptions.get(sid) || new Set(),
+            generation: store.generation,
           })
           store.streams.set(sid, res)
           for (const root of store.subscriptions.get(sid) || []) subscribeSession(store, sid, root)

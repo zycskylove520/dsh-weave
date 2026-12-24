@@ -1,6 +1,6 @@
 /**
  * tests/boundary.test.js —— ec-tester 独立边界验证（不改研发岗原测试）。
- * 覆盖 CONTRACT §4.1 四个拒绝码、§8/§9 nextRole 推进与 EcState 结构、
+ * 覆盖 gate-service 四个门拒绝码、rules.nextRole 推进与 initialState 结构、
  * 以及 gate-service.safePathWithin 的路径穿越基本拒绝。
  * 纪律：不 mock 被测纯函数；断言具体 code / details / 返回值。
  */
@@ -14,7 +14,7 @@ import {
   STATE_DIR_NAME, STATE_FILE_NAME, ecError, resolveAllowedRoot,
 } from '../src/host/gate-service.js'
 
-/** 自带门规则表，与 CONTRACT §4.2 默认值一致（不依赖实现内部常量）。 */
+/** 自带门规则表，与 DEFAULT_GATES 默认值一致（不依赖实现内部常量）。 */
 const RULES = {
   G1: { requiredArtifacts: ['prd'], requireUserConfirm: false, requireEvidence: false },
   G2: { requiredArtifacts: ['adr', 'contract'], requireUserConfirm: false, requireEvidence: false },
@@ -61,7 +61,7 @@ function withArtifacts(keys, gatePatch = {}, extra = {}) {
   return s
 }
 
-describe('checkGate · 四个拒绝码分支（CONTRACT §4.1）', () => {
+describe('checkGate · 四个拒绝码分支', () => {
   test('交接物缺失优先于未确认 → MISSING_ARTIFACT 且 details.missingArtifacts 具体', () => {
     // 条件：G2 需要 adr+contract，两者都缺，即便人未确认也应先报缺交接物。
     const r = checkGate('G2', makeState(), RULES.G2)
@@ -138,7 +138,7 @@ describe('checkGate · 四个拒绝码分支（CONTRACT §4.1）', () => {
   })
 })
 
-describe('nextRole · 上游交接物缺失与六执行岗严格顺序（CONTRACT §8）', () => {
+describe('nextRole · 上游交接物缺失与六执行岗严格顺序', () => {
   test('岗位顺序严格等于 product→architect→developer→tester→reviewer→ops', () => {
     assert.deepEqual(DEFAULT_PIPELINE.map((e) => e.role),
       ['product', 'architect', 'developer', 'tester', 'reviewer', 'ops'])
@@ -226,7 +226,7 @@ describe('resolveAllowedRoot · projectRoot 为文本标签（无白名单，支
   })
 })
 
-describe('safePathWithin · 路径穿越基本拒绝（CONTRACT §4.1 PATH_OUT_OF_ROOT）', () => {
+describe('safePathWithin · 路径穿越基本拒绝（PATH_OUT_OF_ROOT）', () => {
   const root = 'E:/proj/root'
 
   test('根内合法绝对路径 → 返回规范绝对路径', () => {
@@ -316,7 +316,7 @@ describe('safePathWithin · 安全回归（POSIX 标签 + Windows 宿主交叉�
   })
 })
 
-describe('EcState · STATE_VERSION=1 与字段完整性（CONTRACT §9）', () => {
+describe('EcState · STATE_VERSION=1 与字段完整性', () => {
   const root = 'E:/demo'
 
   test('initialState.version === 1 且顶层字段齐全', () => {

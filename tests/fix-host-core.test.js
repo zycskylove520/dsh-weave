@@ -144,8 +144,10 @@ describe('M1 · hostCwdGuard 大小写与 Win32 设备前缀绕过', () => {
     if (process.platform === 'win32') {
       const upper = cwd.replace(/^[a-z]:/, (m) => m.toUpperCase())
       const lower = cwd.replace(/^[A-Z]:/, (m) => m.toLowerCase())
+      const homeLower = dshHome.toLowerCase()
+      const homeUpper = dshHome.toUpperCase()
       cases.push(`\\\\?\\${upper}`, `\\\\?\\${lower}`, `\\\\.\\${upper}`,
-        `c:\\users\\86724\\.dsh`, `C:\\USERS\\86724\\.DSH\\profiles\\desktop`)
+        homeLower, `${homeUpper}\\profiles\\desktop`)
     }
     for (const root of cases) {
       assert.equal(isHostCwdRoot(root), true, `isHostCwdRoot(${root})`)

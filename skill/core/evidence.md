@@ -11,7 +11,7 @@
 ## 2. 证据先于断言
 
 - 宣称"完成/修好/测试通过/验证过"之前，必须先真实运行验证命令，并调 `ec_stage(mode="verify", command=<命令>, outputDigest=<本次输出摘要>)` 落至少一条证据；G3 还须 `ec_stage(mode="confirm-gate", gate="G3", command, outputDigest)`。
-- `ec_stage` 写模式（含 `tdd`/`green`/`verify`/`plan`/`memory-updated`）按 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND` 顺序过守卫：宿主内存无该 `projectRoot` 绑定时先确认项目根，缺 `state.json` 则 `ec_stage(mode="init-state", projectRoot)` 初始化，再 `ec_panel_bind` 绑定（或面板 `⌖` 订阅）；写成功由双 hook 微任务异步 + `callId`/digest 去重广播，`compliance` 为纯计算不写盘；面板不主动读 `state.json`。
+- `ec_stage` 写模式（含 `tdd`/`green`/`verify`/`plan`/`memory-updated`）按 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND` 顺序过守卫：宿主内存无该 `projectRoot` 绑定时先确认项目根，缺 `state.json` 则 `ec_stage(mode="init-state", projectRoot)` 初始化，再 `ec_panel_bind` 绑定（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根）；写成功由双 hook 微任务异步 + `callId`/digest 去重广播，`compliance` 为纯计算不写盘；面板不主动读 `state.json`。
 - 命令 + 输出摘要落 `.project_memory/tmp/VERIFY-LOG.md`（每行 `- YYYY-MM-DD · <命令> :: <输出摘要>`），追加不覆盖。
 - "应该能过/上次跑过/子 agent 说成功/我很有信心"都不算证据；证据只在本次运行有效，改动后重跑并重新落账。
 

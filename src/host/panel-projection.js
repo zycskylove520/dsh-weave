@@ -89,7 +89,7 @@ export function serializeSseFrame(evt) {
  * @param {object[]} events ring buffer 事件
  * @param {string|number|null} lastEventId 重连携带的 ID
  * @param {number} nextEventId 下一个待分配序号
- * @param {{sessionId?:string, subscribedRoots?:Iterable<string>}} [options] 会话作用域
+ * @param {{sessionId?:string, subscribedRoots?:Iterable<string>, generation?:string}} [options] 会话作用域与代际
  * @returns {{mode:'snapshot'|'replay'|'resync', events:object[]}}
  */
 export function replayPlanOf(events, lastEventId, nextEventId, options) {
@@ -97,11 +97,22 @@ export function replayPlanOf(events, lastEventId, nextEventId, options) {
     return { mode: 'snapshot', events: [] }
   }
   const raw = String(lastEventId).trim()
-  if (!/^\d+$/.test(raw)) return { mode: 'resync', events: [] }
-  const id = Number(raw)
-  const lower = events.length ? Number(events[0].id) - 1 : nextEventId - 1
+  const seqOf = (e) => Number(String(e.id).split(':').pop())
+  const gen = options?.generation
+  let id
+  if (gen) {
+    const prefix = `${gen}:`
+    if (!raw.startsWith(prefix)) return { mode: 'resync', events: [] }
+    const seq = raw.slice(prefix.length)
+    if (!/^\d+$/.test(seq)) return { mode: 'resync', events: [] }
+    id = Number(seq)
+  } else {
+    if (!/^\d+$/.test(raw)) return { mode: 'resync', events: [] }
+    id = Number(raw)
+  }
+  const lower = events.length ? seqOf(events[0]) - 1 : nextEventId - 1
   if (id < lower || id > nextEventId) return { mode: 'resync', events: [] }
-  const replay = events.filter((e) => Number(e.id) > id)
+  const replay = events.filter((e) => seqOf(e) > id)
   if (!options || (options.sessionId === undefined && options.subscribedRoots === undefined)) {
     return { mode: 'replay', events: replay }
   }

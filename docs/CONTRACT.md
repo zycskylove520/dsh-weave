@@ -1,6 +1,6 @@
 # CONTRACT · 宿主零落盘内存投影 + 面板 SSE 绑定（接口契约总览）
 
-> **契约权威**：逐字段签名以本包 `src/host/` 与 `src/client/` 源码为准；本文件是面向使用者的契约总览，不复制易过期的内部细节。
+> **契约权威**：逐字段签名以本包 `src/host/` 与 `src/client/` 源码为准；本文件是面向实现与集成的契约总览，面向使用者请见 `README.md` / `docs/DETAIL.md`。
 > **最低版本**：DSH `>=0.3.0`、Node `>=22.19.0`（与 `package.json` `engines` 一致）。
 > **边界声明**：本篇管本插件的外部接口与错误语义概览（Agent 工具、HTTP/SSE 路由、内存投影、hook 广播、真实宿主契约与 Client 契约）；不管内部实现算法（见 `.project_memory/tmp/ADR.md`）、不重复 PRD 验收条目（见 `.project_memory/tmp/PRD.md`）。
 
@@ -9,7 +9,7 @@
 ## 0. 全局不变式
 
 - **真相源唯一**：工程状态只存 `<projectRoot>/.ec-state/state.json`（远端 `@别名:/绝对路径` 经 `fs-backend.js` / `remote-fs.js` 走 `ctx.subprocess` ssh）；宿主侧零 `.ec-state` 落盘。
-- **绑定优先**：前台先做一次只读存在性检查 `<候选根>/.project_memory/`——**已存在则直接视为已确认项目根、不弹确认框**；**不存在则必须 `ask_user_question` 弹窗仅确认项目根**（首轮不预问功能细节，需求澄清由产品岗主导、可多轮）。确认后经 `ec_panel_bind` / 面板 `⌖` 绑定并装入宿主内存投影；宿主内存无该 `projectRoot` 绑定时写口硬拒 `PANEL_NOT_BOUND`，重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。若 `<root>/.ec-state/state.json` 尚未创建，先调 `ec_stage(mode="init-state", projectRoot)` 解除死锁（仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind(projectRoot)`；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件。
+- **绑定优先**：已绑定根时跳过首轮项目根确认；未绑定时，若本会话前序已确认过同一候选根则直接沿用、不再弹窗；否则本机路径仅允许一次只读存在性检查 `<候选根>/.project_memory/INDEX.md`（固定参数 `{"pattern":"INDEX.md","path":"<候选根>/.project_memory"}`）——**命中则直接视为已确认项目根、不弹确认框**；**未命中或远端 `@别名:/...` 标签则必须 `ask_user_question` 弹窗仅确认项目根**（首轮不预问功能细节，需求澄清由产品岗主导、可多轮）。确认后经 `ec_panel_bind` 绑定并装入宿主内存投影（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根）；宿主内存无该 `projectRoot` 绑定时写口硬拒 `PANEL_NOT_BOUND`，重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。若 `<root>/.ec-state/state.json` 尚未创建，先调 `ec_stage(mode="init-state", projectRoot)` 解除死锁（仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind(projectRoot)`；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件。
 - **写口广播**：`tools/post-execute`（主）+ `tools/result`（兜底）监听写口成功，经 `Promise.resolve().then(...)` 微任务异步调度 `refreshFromProject(store, gate, root)`，以 `store.callIds`（`call:${exec.callId}`）去重 + `state.json` 内容摘要判等双重幂等广播；失败/只读/未绑定调用不触发广播，读失败只记有界内存告警不阻断工具原结果。面板不主动读 `state.json`、不定时轮询。
 - **全内存订阅**：`Map<projectRoot,{state,display,subscribers:Set<sessionId>,ownerSessionId}>` + 有界 ring buffer（容量 100，单调递增十进制事件 ID，事件带 `session: string|null`）+ `Map<sessionId, Set<projectRoot>>` + `callIds: Map<string, Promise>`；任何路径不得落盘绑定、订阅或事件日志。
 - **结果形状统一**：成功 `{ok:true, ...}`；失败 `{ok:false, error:{code, message, details}}`。6 个工具与 HTTP 路由均须显式传 `projectRoot`（不得从宿主 cwd/profile 派生默认根，缺根或畸形远端标签返回 `INVALID_INPUT`）。写口顺序过两道守卫：`HOST_CWD_WRITE_BLOCKED`（宿主 cwd/profile containment）→ `PANEL_NOT_BOUND`，**`ec_stage(mode="init-state")` 例外只过前者**；只读/纯计算口只过前者，不受 `PANEL_NOT_BOUND` 阻塞且不写 `state.json`。
@@ -30,11 +30,11 @@
 | `ec_panel_bind` | 绑定工程根并装入内存广播 | 入参 `{projectRoot, sessionId?}`；`sessionId` 缺省时取 `exec.agent.session.id`，仅订阅发起绑定的会话，其他会话不自动订阅；成功返回 `{ok:true, projectRoot, stateFileExists:true, state, display, subscribers, ownerSessionId, eventId}`；缺文件 `STATE_MISSING` 且不创建文件；重复绑定幂等 |
 | `ec_panel_update` | 仅发布纯展示信息 | `display` 白名单 `{title?,note?,badge?}`，未知键或空对象 `INVALID_INPUT`；绝不读写 `state.json`，不触发 hook 重读 |
 | `ec_stage` | 阶段/门/岗位/证据/计划/发布/合规 | `query` 返回 `stateFileExists` 等只读视图；`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`（缺文件原子写、已存在 `STATE_EXISTS`）；其余写模式过两道守卫；G1/G2 主控拍板须 `decisionBasis`，G3 须 `command`+`outputDigest`，`go-no-go` 须显式 `approve`/`reject` 与 `decisionBasis`；`compliance` 纯计算不写盘，且要求 `state.plan` 单元全 `done` |
-
-织物模式不调用任何外部任务树插件，进度展示统一由织造面板承担，`state.plan` 与 `GATE-LOG` 独立维护机械判据。
 | `ec_artifact` | 交接物模板与结构校验 | `create` 过守卫并登记指针；`validate` 纯读校验不登记指针；`path` 只能落 `.project_memory/tmp/`，越界 `ARTIFACT_OUTSIDE_TMP` |
 | `ec_memory` | 工程记忆建库/五件套/检索/审计 | `init`/`write`/`patch` 过守卫；`query`/`recall`/`audit` 只读；五件套与 `qualityScore ≥60` 语义不变 |
 | `ec_gate_metrics` | GATE-LOG 六字段记录与合规判定 | `record` 过守卫；`list`/`compliance` 只读；落 `.project_memory/tmp/GATE-LOG.md` |
+
+织物模式不调用任何外部任务树插件，进度展示统一由织造面板承担，`state.plan` 与 `GATE-LOG` 独立维护机械判据。
 
 ## 3. HTTP 路由（`/api/weave` prefix · 本机同源）
 
@@ -48,15 +48,15 @@
 | POST | `/subscriptions` | `{sessionId, action:'subscribe'\|'unsubscribe'\|'set', projectRoot?, projectRoots?}` | `{ok:true, sessionId, projectRoots:string[]}`；订阅未绑定根返回 `PANEL_NOT_BOUND` |
 | GET | `/snapshot` | `?projectRoot=<root>` 或 `?session=<sid>`（`⟳` 兜底） | 调幂等 `refreshFromProject` 后返回 `{ok:true, cards:[SnapshotCard...], at}` |
 | GET | `/workspace` | `?session=<sid>` | `{ok:true, session, workspace:{path,title}\|null}`（仅 `⌖` 候选项提示，不自动绑定） |
-| POST | `/action` | `{projectRoot, kind:'gate'\|'go-no-go'\|'command'\|'metrics'\|'next-role', ...}` | 沿用只读与 `gateAuthority='user'` 确认语义；写分支过守卫 |
+| POST | `/action` | `{projectRoot, kind:'gate'\|'confirm-gate'\|'go-no-go'\|'reject'\|'command'\|'metrics'\|'next-role', ...}` | 沿用只读与 `gateAuthority='user'` 确认语义；写分支过守卫 |
 
 ## 4. SSE 帧与 `Last-Event-ID`
 
-帧格式：`id: <单调递增十进制字符串>` / `event: <snapshot|state|display|subscribed>` / `data: <lossless JSON 单行>`。
+帧格式：`id: <generation>:<单调递增十进制序号>` / `event: <snapshot|state|display|subscribed>` / `data: <lossless JSON 单行>`。`generation` 每次 `createPanelStore()` 唯一生成。
 
 - **首帧 `snapshot`**：`{type:'snapshot', session, cards: SnapshotCard[], at}`；`SnapshotCard = {projectRoot, state, display, stateFileExists:true, nextRole, mode, parallelRoles, pendingConfirm, recordedDecisions, gateCompliance}`，只含该会话订阅的工程根（通常 1 张，可多张）。
 - **`state` / `display` / `subscribed`**：`state` 事件携带完整 `card: SnapshotCard`（含派生字段，client 增量合并无需 `⟳`）；`state`/`display` 仅推给 `binding.subscribers` 中的会话；`subscribed` 为会话级事件，只发目标 `sid` 活跃流，携带 `{type:'subscribed', session, projectRoots, eventId, at}`。任一事件不向未订阅该根的会话透出工程状态。
-- **`Last-Event-ID`**：浏览器 `EventSource` 重连自动携带；`replayPlanOf` 第 4 参数 `{sessionId, subscribedRoots}` 按会话与订阅根过滤，有效 ID 只补发 `id > lastEventId` 且属于该会话订阅根的事件（补发为空发 `: replay-complete\n\n`）；过期/未知 ID（含进程重启后旧 ID）先下发完整 `snapshot` 全量重同步。client `es.onopen` 调 `restoreSubscriptions`（`action:'set'`）幂等重建订阅。**订阅与连接生命周期解耦**：`req.on('close')` 仅在本流仍为活跃流（代际校验）时调 `closeSessionStream` 清理该流，**保留显式订阅**，因此切到其他会话 >2s 再切回时重连首帧快照直接恢复面板；显式取消订阅（`⌖`）才删订阅；宿主插件卸载 / 软件关闭时由 `apply` 的 disposer 调 `clearSession` 清理全部订阅与流，不落盘。
+- **`Last-Event-ID`**：浏览器 `EventSource` 重连自动携带；`replayPlanOf` 第 4 参数 `{sessionId, subscribedRoots, generation}` 校验代际并按会话与订阅根过滤，同代有效 ID 只补发 `序号 > lastEventId 序号` 且属于该会话订阅根的事件（补发为空发 `: replay-complete\n\n`）；**跨代/纯数字旧 ID（含进程重启后的旧 ID）必然触发完整 `snapshot` 全量重同步**，不会与新代际序号碰撞。client `es.onopen` 调 `restoreSubscriptions`：先 GET 当前订阅、合并断线期间的新增根、仅补订缺失根（不覆盖宿主订阅）。**订阅与连接生命周期解耦**：`req.on('close')` 仅在本流仍为活跃流（代际校验）时调 `closeSessionStream` 清理该流，**保留显式订阅**，因此切到其他会话 >2s 再切回时重连首帧快照直接恢复面板；显式取消订阅（`⌖`）才删订阅；宿主插件卸载 / 软件关闭时由 `apply` 的 disposer 调 `clearSession` 清理全部订阅与流，不落盘。
 
 ## 5. Hook 与真实宿主契约
 

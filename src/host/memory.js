@@ -159,7 +159,7 @@ const OVERVIEW_WARN_BYTES = 2000
  * @param {string} dir 目录绝对路径
  * @returns {'missing'|'available'|'unavailable'}
  */
-import { existsSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 /**
  * 建目录并第一步写入所有权标记（空文件）。
  * @param {string} projectRoot 项目根标签
@@ -173,35 +173,23 @@ export async function ensureOwnerDir(projectRoot, dir) {
 }
 
 /**
- * 解析记忆目标路径（纯函数，无写副作用）：统一落 .project_memory/，无降级目录。
- * 目录不存在时只返回 missing=true，不创建——创建由 write/init 负责（只读操作零副作用）。
+ * 解析记忆目标路径（只读，无写副作用）：统一落 .project_memory/，无降级目录。
+ * 目录可用性经 fs-backend（远程标签走远端）；目录不存在时只返回 missing=true，不创建。
  * @param {string} projectRoot 项目根标签
  * @param {string} layer 层名（根文件 / 职责目录 / tmp）
  * @param {string} [file] 职责目录内文件名（安全 basename）
- * @returns {{path: string, dir: string, blocked: boolean, missing: boolean}} 目标与状态
+ * @returns {Promise<{path: string, dir: string, blocked: boolean, missing: boolean}>} 目标与状态
  */
-export function memoryPathOf(projectRoot, layer, file) {
-  const root = safePathWithin(projectRoot, projectRoot) || projectRoot
-  const dir = joinFor(root, MEMORY_DIR_NAME)
-  const missing = !existsSync(dir)
-  let rel
-  if (ROOT_LAYER_FILE[layer]) {
-    rel = ROOT_LAYER_FILE[layer]
-  } else if (DUTY_DIRS.includes(layer) || layer === TMP_DIR) {
-    const name = String(file ?? '').trim() || 'overview'
-    rel = `${layer}/${name}.md`
-  }
-  return { path: joinFor(dir, rel), dir, blocked: false, missing }
-}
-
-/** memoryPathOf 的异步版：目录可用性经 fs-backend（远程标签走远端），供 memoryAction 使用。 */
-async function memoryTargetOf(projectRoot, layer, file) {
+export async function memoryTargetOf(projectRoot, layer, file) {
   const root = safePathWithin(projectRoot, projectRoot) || projectRoot
   const dir = joinFor(root, MEMORY_DIR_NAME)
   const missing = !(await backendExists(projectRoot, dir))
   let rel
   if (ROOT_LAYER_FILE[layer]) rel = ROOT_LAYER_FILE[layer]
-  else if (DUTY_DIRS.includes(layer) || layer === TMP_DIR) rel = `${layer}/${String(file ?? '').trim() || 'overview'}.md`
+  else if (DUTY_DIRS.includes(layer) || layer === TMP_DIR) {
+    const name = String(file ?? '').trim() || 'overview'
+    rel = `${layer}/${name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name}.md`
+  }
   return { path: joinFor(dir, rel), dir, blocked: false, missing }
 }
 

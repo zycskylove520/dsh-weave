@@ -14,7 +14,7 @@
 
 ## 怎么用
 
-首轮由前台用 `ask_user_question` 弹窗选项确认项目根；确认后若 `<项目根>/.ec-state/state.json` 尚不存在，先调 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定；已存在返回 `STATE_EXISTS` 不覆盖），再用 `ec_panel_bind(projectRoot)` 绑定（或在面板点 `⌖` 订阅），之后所有 `ec_*` 工具显式传该 `projectRoot`。`/ec status` 查看当前状态；`/ec next` 查下一执行岗；`/ec compliance` 做收尾门合规判定；`/ec memory-updated` 登记主控记忆已更新。会话头「织造面板」打开完整面板。
+首轮由前台用 `ask_user_question` 弹窗选项确认项目根；确认后若 `<项目根>/.ec-state/state.json` 尚不存在，先调 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定；已存在返回 `STATE_EXISTS` 不覆盖），再用 `ec_panel_bind(projectRoot)` 绑定（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根），之后所有 `ec_*` 工具显式传该 `projectRoot`。`/ec status` 查看当前状态；`/ec next` 查下一执行岗；`/ec compliance` 做收尾门合规判定；`/ec memory-updated` 登记主控记忆已更新。会话头「织造面板」打开完整面板。
 
 ## 说明
 

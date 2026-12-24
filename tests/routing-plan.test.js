@@ -25,15 +25,13 @@ after(() => { for (const r of madeRoots) { try { rmSync(r, { recursive: true, fo
 describe('需求1：织物模式首轮入口（零口令）', () => {
   const g = new EcGate()
   test('promptSection 明确写出：有代码无记忆库直接建库、不问用户', async () => {
-    const root = freshRoot()
-    const prompt = weavePromptOf(root)
+    const prompt = weavePromptOf(null)
     assert.ok(prompt.includes('织物模式已启用'), prompt)
     assert.ok(/不再询问|直接/.test(prompt), `缺"直接建库不问"纪律：${prompt}`)
     assert.ok(/已有项目代码.*没有 \.project_memory/.test(prompt), `缺"有代码无记忆库"分支：${prompt}`)
   })
   test('promptSection 明确写出：空目录交产品岗澄清；已有记忆库免确认项目根、意图不明才弹窗', async () => {
-    const root = freshRoot()
-    const prompt = weavePromptOf(root)
+    const prompt = weavePromptOf(null)
     assert.ok(/目录是空的.*产品岗主导需求澄清/.test(prompt), `缺"空目录交产品岗澄清"分支：${prompt}`)
     assert.ok(/若已有 `\.project_memory\/INDEX\.md`.*不再弹项目根确认框/.test(prompt), `缺"已有记忆库免确认"分支：${prompt}`)
   })
@@ -46,11 +44,17 @@ describe('需求1：织物模式首轮入口（零口令）', () => {
     assert.equal(/阶段=|流程：/.test(prompt), false)
   })
   test('首轮入口声明"两段式/前置"时序，避免误读成连目录都不问', async () => {
-    const root = freshRoot()
-    const prompt = weavePromptOf(root)
+    const prompt = weavePromptOf(null)
     assert.ok(/两段式/.test(prompt), `缺两段式声明：${prompt}`)
     assert.ok(/确定项目根.*强制前置|强制前置.*确定项目根/.test(prompt), `缺前置声明：${prompt}`)
     assert.ok(/不可省略|用户确认前不得写任何文件/.test(prompt), prompt)
+  })
+  test('已绑定根时跳过首轮项目根确认，不再重复弹窗', async () => {
+    const root = freshRoot()
+    const prompt = weavePromptOf(root)
+    assert.ok(prompt.includes('跳过首轮项目根确认'), '已绑定根不得再注入首轮确认流程')
+    assert.equal(prompt.includes('两段式'), false, '已绑定根不得再注入两段式入口')
+    assert.equal(prompt.includes('是否在 `<候选项目根>` 进行工程构建'), false)
   })
 })
 

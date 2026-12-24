@@ -22,7 +22,7 @@
 1. **分派**：按交接物依赖把第 2–7 岗交给 DSH subagent（岗位间保序，仅同岗内文件不重叠单元可形态 B 并行，见 `workflows/parallel.md`）；派活单自包含、独立上下文。前台已按「用户点选确认项目根 → `ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind`」完成绑定；主控收到需求单时若发现仍未绑定，按同一顺序收敛绑定再向下派发；宿主 cwd/profile 路径 `HOST_CWD_WRITE_BLOCKED`、其余未绑定写口 `PANEL_NOT_BOUND` 均须先收敛绑定，不得绕过。
 2. **拍板**：G1/G2/go-no-go 由本岗完全代人行拍板；依据落盘进 PRD / ADR / 发布记录（谁/何时/证据/结论），经 `ec_stage(mode="confirm-gate", decisionBasis=...)` 或 `/ec go-no-go --basis` 传入；门序 G1→G2→G3 不倒序；上游缺陷冻结下游、退回修订。
 3. **汇总与核验**：产物以落盘文件为准，自述只当提示；G3 与集成重跑由**独立核验 agent**（非写码者）执行并落 `VERIFY-LOG.md`，端到端跑通关键业务路径（"写后能读到"）。
-4. **唯一记忆写者（P0 第 13 条）**：按 `core/memory.md` 刷新 `status.md`、核对 `INDEX.md`、规范/决策变化写回职责目录（标日期带证据）、问题进 `open-questions.md`；无规范变更也不跳过；调 `ec_stage(mode="memory-updated")` 登记。建库初始落盘由单一承接 agent 独占、主控核验。
+4. **唯一记忆写者（P0 第 14 条）**：按 `core/memory.md` 刷新 `status.md`、核对 `INDEX.md`、规范/决策变化写回职责目录（标日期带证据）、问题进 `open-questions.md`；无规范变更也不跳过；调 `ec_stage(mode="memory-updated")` 登记。建库初始落盘由单一承接 agent 独占、主控核验。
 5. **收尾与汇报**：`ec_stage(mode="compliance")` 二元判定全真后，向前台汇报（路径指针 + 证据摘要，含拍板依据、验证结论、记忆更新结果）。
 
 ## 该读规范

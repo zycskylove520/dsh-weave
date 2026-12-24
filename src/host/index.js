@@ -176,7 +176,8 @@ const sameOriginOk = (req) => {
 }
 
 /**
- * Host 基座入口：每次 apply 一份干净内存，无全局单例。
+ * Host 基座入口：每次 apply 一份干净内存投影（store 无全局单例）；
+ * 同根串行写队列与 Config 派生的角色默认值按进程作用域共享，避免同根并发写丢失与配置漂移。
  * 工具、/ec 命令与 systemPrompt.section 一律由 @local/dsh-weave/preset 在 weave preset 作用域装配。
  * @param {import('cordis').Context} ctx 插件上下文
  * @param {object} config 已校验的插件 Config

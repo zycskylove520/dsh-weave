@@ -50,18 +50,18 @@ describe('面板易失内存模型', () => {
     assert.equal(store.projects.get(r2).subscribers.has('s1'), false)
   })
 
-  test('ring buffer 容量 100、FIFO 淘汰、事件 ID 单调递增十进制字符串', () => {
+  test('ring buffer 容量 100、FIFO 淘汰、事件 ID 单调递增带代际前缀', () => {
     const store = createPanelStore()
     for (let i = 0; i < 130; i++) publish(store, { event: 'state', data: { n: i } }, null)
     assert.equal(store.events.length, 100)
     assert.equal(store.events[0].data.n, 30)
     assert.equal(store.events[99].data.n, 129)
-    assert.equal(store.events[0].id, '31')
-    assert.equal(store.events[99].id, '130')
+    assert.equal(store.events[0].id, `${store.generation}:31`)
+    assert.equal(store.events[99].id, `${store.generation}:130`)
     assert.equal(store.nextEventId, 131)
     for (let i = 1; i < store.events.length; i++) {
-      assert.equal(Number(store.events[i].id), Number(store.events[i - 1].id) + 1)
-      assert.match(store.events[i].id, /^\d+$/)
+      assert.equal(Number(store.events[i].id.split(':').pop()), Number(store.events[i - 1].id.split(':').pop()) + 1)
+      assert.equal(store.events[i].id.startsWith(`${store.generation}:`), true)
     }
   })
 

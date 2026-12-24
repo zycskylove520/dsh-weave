@@ -99,9 +99,9 @@ export function checkGate(gateId, state, rule) {
 
 /**
  * 按严格六执行岗顺序返回下一个应启动的岗位（纯函数）。
- * 仅当上游交接物路径存在（非 null 且对应文件已落盘）时放行该岗位；
+ * 仅当上游交接物在 state.json 中已登记指针（非 null）时放行该岗位；
  * 本岗位交接物部分落盘则阻塞在缺失键上（如 architect 有 ADR 缺 CONTRACT）。
- * 下一岗位为 developer 且三道门全过时返回形态 B（研发岗内部并行单元），否则形态 A。
+ * 下一岗位为 developer 且满足并行三条件时返回形态 B（研发岗内部并行单元），否则形态 A。
  *
  * 注意：本函数是交接物驱动的岗位推进，门（G1/G2/G3）是工具层机械闸门与纪律，
  * nextRole 不消费 gates，门状态由 ec_stage 查询暴露。
@@ -133,7 +133,7 @@ export function nextRole(state, order = DEFAULT_PIPELINE, opts = {}) {
 }
 
 /**
- * 三道门判定：全过则返回可并行的 todo 单元，否则 null（调用方退回形态 A）。
+ * 并行三条件判定（能力门 + 收益门 + ownerFiles 不重叠）：满足则返回可并行的 todo 单元，否则 null（调用方退回形态 A）。
  * @param {object} state 当前状态
  * @param {{capabilities?: {subagent?: boolean}, thresholds?: {minFilesForParallel?: number}}} opts
  * @returns {Array<{id: string, ownerFiles: string[]}>|null}

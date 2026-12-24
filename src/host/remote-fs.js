@@ -180,7 +180,7 @@ export class RemoteFs {
     let timer
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
-        try { handle.terminate?.() } catch { /* 终止失败不掩盖超时 */ }
+        try { Promise.resolve(handle.terminate?.()).catch(() => {}) } catch { /* 终止失败不掩盖超时 */ }
         reject(new Error(`远程命令超时（${this.timeoutMs}ms）：${tool} ${this.target}`))
       }, this.timeoutMs)
       timer.unref?.()

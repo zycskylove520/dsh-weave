@@ -33,11 +33,7 @@ export function apply(ctx, config) {
     throw new Error('[weave] 缺少 Host weaveRuntime：@local/dsh-weave Host row 须先激活')
   }
   const { store, gate, defineTool, textOutput } = runtime
-  if (config?.gates || config?.thresholds || config?.gateAuthority) {
-    // 门规则由 Host Config 注入；preset 不再提供独立 Config 服务。
-    void config
-  }
-
+  // 门规则由 Host Config 注入 runtime.gate；preset 不提供独立 Config 服务。
   if (!defineTool) {
     console.error('[weave] 未找到宿主 @deepseek-ai/dsh-tools 的 defineTool，跳过工具注册（不启用本地兜底）')
   } else {

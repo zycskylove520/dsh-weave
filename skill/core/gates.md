@@ -13,7 +13,7 @@
 
 - 门序 **G1→G2→G3 禁止倒序**；门未过不得进入下游、不得写实现代码、不得送审。
 - 默认 `gateAuthority='controller'`：主控完全代人行拍板，**不得口头自报**，依据落进 PRD/ADR/发布记录（谁/何时/证据/结论）。Config `gateAuthority='user'` 可切回 DSH 人工确认卡（此时须 `userConfirmed=true`）。
-- **绑定前置门（硬）**：宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；除 `init-state` 外，宿主内存无该 `projectRoot` 绑定时写模式返回 `PANEL_NOT_BOUND` 且零文件写入；先 `ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）再过阶段门，重启后同样须重绑定。`init-state` 仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖；`query`/`next-role`/`compliance` 与 `validate`/`list`/`recall`/`audit` 为只读/纯计算口，不受 `PANEL_NOT_BOUND` 阻塞且不写 `state.json`。
+- **绑定前置门（硬）**：宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；除 `init-state` 外，宿主内存无该 `projectRoot` 绑定时写模式返回 `PANEL_NOT_BOUND` 且零文件写入；先 `ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind(projectRoot)`（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根）再过阶段门，重启后同样须重绑定。`init-state` 仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖；`query`/`next-role`/`compliance` 与 `validate`/`list`/`recall`/`audit` 为只读/纯计算口，不受 `PANEL_NOT_BOUND` 阻塞且不写 `state.json`。
 
 ## 2. 收尾门合规硬判定（二元，不设评分）
 
@@ -24,7 +24,7 @@
 3. **拦住闭合**：凡「拦住」行之后有同门「通过」行。
 4. **收尾三项硬判据**：门合规 + `roleModel==='two-tier'` + `memoryUpdatedByController===true`，全真才 `passed=true`；任一不满足退回对应门补做，**不得宣称完成**。
 
-判定快照写入 `state.gateCompliance`，面板与 `/ec status` 可见。
+合规判定为**纯计算、不写 `state.json`**：结果仅在本次返回中给出，`state.gateCompliance` 当前恒为 `null`（面板与 `/ec status` 不回显该判定结果）。
 
 ## 3. 状态格式
 

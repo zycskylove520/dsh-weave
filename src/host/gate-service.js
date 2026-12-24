@@ -183,8 +183,11 @@ export function safePathWithin(target, root) {
   const targetNative = nativePath.isAbsolute(target)
     ? nativePath.resolve(nativePath.normalize(target))
     : nativePath.resolve(rootNative, target)
-  const prefix = rootNative.endsWith(nativePath.sep) ? rootNative : rootNative + nativePath.sep
-  const contained = targetNative === rootNative || targetNative.startsWith(prefix)
+  // Windows 盘符与路径大小写不敏感，containment 比较须与守卫口径一致（避免大小写差异误判越界）。
+  const cmpRoot = process.platform === 'win32' ? rootNative.toLowerCase() : rootNative
+  const cmpTarget = process.platform === 'win32' ? targetNative.toLowerCase() : targetNative
+  const prefix = cmpRoot.endsWith(nativePath.sep) ? cmpRoot : cmpRoot + nativePath.sep
+  const contained = cmpTarget === cmpRoot || cmpTarget.startsWith(prefix)
   if (!contained) return null
   // 2) 返回值：按标签形态构造，保持 /remote/... 原样（不写盘符），与 projectRoot 标签一致。
   const rLabel = resolveFor(root)
@@ -419,16 +422,6 @@ export default class EcGate {
       return fail(ecError('STORAGE_UNAVAILABLE', `开新任务重置失败：${e?.message ?? e}`, {}))
       }
     })
-  }
-
-  /**
-   * 六岗是否已全部完成（判断"是否该开新任务"）：所有交接物路径非空。
-   * @param {object} state EcState
-   * @returns {boolean}
-   */
-  static allRolesComplete(state) {
-    const artifacts = state?.artifacts ?? {}
-    return Object.values(artifacts).every((v) => Boolean(v))
   }
 
   /**

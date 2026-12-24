@@ -46,7 +46,7 @@ function developerState(plan) {
   }
 }
 
-/** 两个文件归属不重叠的 todo 单元——三道门均满足的任务形状。 */
+/** 两个文件归属不重叠的 todo 单元——并行三条件（能力/收益/文件不重叠）满足的任务形状。 */
 function twoDisjointUnits() {
   return [
     { id: 'P1', target: '规则层', ownerFiles: ['rules.js'], acceptance: '单测全绿', status: 'todo' },
@@ -54,8 +54,8 @@ function twoDisjointUnits() {
   ]
 }
 
-describe('nextRole · 研发岗条件并行三道门', () => {
-  test('① 三道门全过 + ownerFiles 不重叠 → 形态 B 多单元', () => {
+describe('nextRole · 研发岗条件并行三条件', () => {
+  test('① 交接物齐 + 并行三条件满足 + ownerFiles 不重叠 → 形态 B 多单元', () => {
     const r = nextRole(developerState(twoDisjointUnits()))
     assert.equal(r.mode, 'B')
     assert.equal(r.role, 'developer')

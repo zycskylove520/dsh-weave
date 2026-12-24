@@ -2,7 +2,7 @@
  * tests/memory-alignment.test.js —— 工程记忆系统规范的回归测试。
  * 覆盖：6 职责目录+3 根文件+tmp（P0-1）、所有权标记自动认领（P0-2）、
  * 执行产物默认 tmp 落点+PROGRESS（P0-3）、五件套与四条硬约束校验（P0-4）、
- * recall 检索套用（P0-5）、state v2 schema、状态目录 .ec-state、GATE-LOG tmp 落点。
+ * recall 检索套用（P0-5）、state v1 schema、状态目录 .ec-state、GATE-LOG tmp 落点。
  *
  * 无旧格式/旧路径兼容测试：插件未投入使用，兼容分支与对应测试已全部移除。
  */
@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  memoryAction, memoryPathOf, validateMemoryEntry, normalizeMemoryContent,
+  memoryAction, memoryTargetOf, validateMemoryEntry, normalizeMemoryContent,
   ROOT_FILES, DUTY_DIRS, TMP_DIR, OWNER_MARKER, MEMORY_DIR_NAME,
 } from '../src/host/memory.js'
 import { artifactAction } from '../src/host/artifacts.js'
@@ -76,7 +76,7 @@ describe('P0-1 记忆目录结构 · init 建 6 职责目录 + 3 根文件 + tmp
   test('layer 只接受新标准集：api-contracts 等职责目录可用，project 旧名被拒', async () => {
     const root = freshRoot()
     await memoryAction({ action: 'init', projectRoot: root })
-    const a = memoryPathOf(root, 'api-contracts', 'rest')
+    const a = await memoryTargetOf(root, 'api-contracts', 'rest')
     assert.equal(a.path, join(root, MEMORY_DIR_NAME, 'api-contracts', 'rest.md'))
     const bad = await memoryAction({ action: 'write', projectRoot: root, layer: 'project', content: GOOD_ENTRY })
     assert.equal(bad.ok, false)
@@ -864,8 +864,8 @@ describe('AUDIT-FIX 模块接缝与边界条件回归', () => {
     assert.equal(g.gates.G1.requireEvidence, true)
   })
 
-  // A2（无兼容）：state v2 残缺字段一律报错，不补齐、不迁移；非法 stage 同样拒绝
-  test('state v2 缺任何字段 → read 报领域错误（不自愈）；stage=bogus → 领域错误', async () => {
+  // A2（无兼容）：state v1 残缺字段一律报错，不补齐、不迁移；非法 stage 同样拒绝
+  test('state v1 缺任何字段 → read 报领域错误（不自愈）；stage=bogus → 领域错误', async () => {
     const root = freshRoot()
     const g = new EcGate()
     const state = await g.read(root)

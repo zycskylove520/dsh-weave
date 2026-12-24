@@ -394,14 +394,14 @@ describe('M3 · ec_panel_bind 状态缺失、幂等重绑与 SSE 广播补发', 
         const data = JSON.parse(first.split('\n').find((l) => l.startsWith('data: ')).slice(6))
         assert.equal(data.cards.length, 1)
         assert.equal(data.cards[0].projectRoot, root)
-        const firstId = Number(first.match(/^id: (\d+)/m)[1])
+        const firstId = first.match(/^id: (.+)$/m)[1]
 
         const evt = publish(rig.store, { event: 'state', projectRoot: root, data: { type: 'state', projectRoot: root } }, root)
         await new Promise((r) => setTimeout(r, 10))
         const incremental = stream.frames().find((f) => f.includes(`id: ${evt}`))
         assert.ok(incremental && /event: state/.test(incremental), '增量 state 帧应送达活跃流')
 
-        const replay = await openStream(handler, '/api/weave/stream?session=s1', { 'last-event-id': String(firstId) })
+        const replay = await openStream(handler, '/api/weave/stream?session=s1', { 'last-event-id': firstId })
         assert.ok(replay.frames().some((f) => f.includes(`id: ${evt}`)), 'Last-Event-ID 应补发漏掉的事件')
         const stale = await openStream(handler, '/api/weave/stream?session=s1', { 'last-event-id': '999999' })
         assert.ok(stale.frames().some((f) => /event: snapshot/.test(f)), '过期 Last-Event-ID 应 snapshot 重同步')

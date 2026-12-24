@@ -138,50 +138,70 @@ window.__ModuleLoader__.load({
       ops: ['release'],
     }
 
-    // 语义色 token：优先宿主 alias 主题色，缺时用 color-mix 混出玻璃质感，跟着主题走。
-    const ACCENT = 'var(--dsw-alias-brand-primary, var(--dsw-alias-brand-primary, #2563eb))'
+    // 赛博 HUD 配色（夜之城冷色霓虹：青 / 紫 / 蓝，品红仅用于异常，黄仅用于激活节点锚点环）。
+    // 前景与底色仍优先 DSH 主题 token 保证浅/深可读；深色下额外压深靛黑底。
+    const ACCENT = 'var(--ec-neon, #0e7490)'      // 青：已通过、已完成
+    const PURPLE = 'var(--ec-neon-2, #6d28d9)'    // 紫：第二主色，激活节点/激活段/标题/角标
+    const BLUE = 'var(--ec-blue, #1d4ed8)'        // 蓝：渐变与次级霓虹
     const TRACK = 'var(--dsw-alias-border-l1, rgba(136,136,136,.35))'
-    const CYAN = 'var(--dsw-alias-brand-primary, #0891b2)'
+    const ANCHOR = 'var(--ec-anchor, #d97706)'    // 细黄光环：只给当前激活节点
+    const DANGER = 'var(--ec-danger, #be123c)'    // 品红：拦住 / 未过门
 
     // 一次性注入 keyframes（内联 style 写不了动画；用唯一 id 防重复）。
     // 无 document 的环境（测试/SSR）安全跳过。
     let stylesInjected = false
     function ensureStyles() {
       if (stylesInjected || typeof document === 'undefined' || !document.head) return
-      stylesInjected = true
       const id = 'dsh-weave-ui-styles'
-      if (document.getElementById(id)) return
+      if (document.getElementById(id)) { stylesInjected = true; return }
       const style = document.createElement('style')
       style.id = id
       style.textContent = [
+        // 自适应霓虹：浅色外观用深饱和保证对比，深色外观用高亮发光 + 深靛黑底
+        // 暗色霓虹跟随 DSH 主题（body[data-ds-dark-theme]），而非 OS prefers-color-scheme，
+        // 避免「DSH 浅色 + OS 深色」时深字压深底不可读。
+        ':root{--ec-neon:#0e7490;--ec-neon-2:#6d28d9;--ec-blue:#1d4ed8;--ec-anchor:#d97706;--ec-danger:#be123c}',
+        'body[data-ds-dark-theme]{--ec-neon:#00f0ff;--ec-neon-2:#a855f7;--ec-blue:#4f7cff;--ec-anchor:#fcee09;--ec-danger:#ff2a85;--ec-panel-bg:#0b0a16}',
         '@keyframes ec-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
         '@keyframes ec-pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}',
         '@keyframes ec-flow{to{background-position:24px 0}}',
-        '@keyframes ec-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, ' + ACCENT + ' 55%, transparent)}60%{box-shadow:0 0 0 7px color-mix(in srgb, ' + ACCENT + ' 0%, transparent)}}',
+        '@keyframes ec-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, ' + PURPLE + ' 55%, transparent)}60%{box-shadow:0 0 0 7px color-mix(in srgb, ' + PURPLE + ' 0%, transparent)}}',
         '@keyframes ec-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(12px,-9px,0)}}',
-        '@keyframes ec-sweep{0%{background-position:200% 0}100%{background-position:-200% 0}}',
         '@keyframes ec-pop-pulse{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}',
-        // 卡片大范围极光横扫（纯 background-position 动画，任何 Chromium 都支持；不用 @property/mask）
-        '@keyframes ec-aurora{0%{background-position:-160% 0}100%{background-position:260% 0}}',
+        // 无缝循环扫光：首尾均完全在画面外，线性匀速，看不到复位跳变
+        '@keyframes ec-aurora{0%{transform:translateX(-120%)}100%{transform:translateX(280%)}}',
+        '@keyframes ec-sweep{0%{transform:translateX(-120%)}100%{transform:translateX(280%)}}',
+        // 切角 HUD 卡片 + 极淡扫描线，不覆盖正文前景色
+        '.ec-hud{position:relative;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}',
+        '.ec-hud::before{content:"";position:absolute;inset:0;pointer-events:none;'
+          + 'background:repeating-linear-gradient(0deg,transparent 0,transparent 3px,color-mix(in srgb, var(--ec-neon-2) 4%, transparent) 3px,color-mix(in srgb, var(--ec-neon-2) 4%, transparent) 4px)}',
+        '.ec-hud-glow{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ec-neon-2) 30%, transparent),0 0 12px color-mix(in srgb, var(--ec-neon) 12%, transparent)}',
+        '.ec-hud-label{font-family:var(--dsw-alias-font-mono, monospace);letter-spacing:.8px}',
+        // 拍板依据折叠详情：去掉默认三角，用赛博箭头指示展开态
+        '.ec-basis>summary,.ec-basis-item>summary{list-style:none;cursor:pointer}',
+        '.ec-basis>summary::-webkit-details-marker,.ec-basis-item>summary::-webkit-details-marker{display:none}',
+        '.ec-basis>summary::before,.ec-basis-item>summary::before{content:"▸ ";color:var(--ec-neon-2);font-family:var(--dsw-alias-font-mono,monospace)}',
+        '.ec-basis[open]>summary::before,.ec-basis-item[open]>summary::before{content:"▾ "}',
         '.ec-rise{animation:ec-rise .45s cubic-bezier(.2,.8,.2,1) both}',
         '.ec-pop{animation:ec-pop .5s cubic-bezier(.2,.9,.3,1.3) both}',
         '.ec-flow{background-size:24px 100%;animation:ec-flow 1s linear infinite}',
-        // 卡片极光带：一条斜向高光从左扫到右，盖在卡片上（宽 60%，逐渐淡出）
-        '.ec-card::before{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;'
-          + 'background:linear-gradient(115deg,transparent 35%,color-mix(in srgb, ' + CYAN + ' 18%, transparent) 48%,'
-          + 'color-mix(in srgb, ' + ACCENT + ' 22%, transparent) 52%,transparent 65%);'
-          + 'background-size:220% 100%;animation:ec-aurora 6s ease-in-out infinite;opacity:.55}',
-        // 漂浮光斑（右上角，柔和 blur，不遮左侧阶段文字）
-        '.ec-card::after{content:"";position:absolute;width:170px;height:170px;right:-45px;top:-75px;border-radius:50%;'
-          + 'background:radial-gradient(circle,color-mix(in srgb, ' + ACCENT + ' 24%, transparent),transparent 70%);'
-          + 'filter:blur(10px);animation:ec-float 11s ease-in-out infinite;pointer-events:none}',
+        // 卡片扫光带：独立窄光带匀速穿过整卡，首尾都在裁切区外，循环无缝
+        '.ec-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;'
+          + 'background:linear-gradient(115deg,transparent 0%,color-mix(in srgb, ' + PURPLE + ' 14%, transparent) 45%,'
+          + 'color-mix(in srgb, ' + ACCENT + ' 16%, transparent) 55%,transparent 100%);'
+          + 'animation:ec-aurora 7s linear infinite;opacity:.55}',
         // 激活/分叉节点的脉冲光环（先弹入再持续脉冲）
         '.ec-pop-pulse{animation:ec-pop .5s cubic-bezier(.2,.9,.3,1.3) both,ec-pulse 2s ease-out .5s infinite}',
-        // 通过门药丸的扫光
-        '.ec-sweep{background-size:200% 100%;animation:ec-sweep 3.2s linear infinite}',
-        '@media(prefers-reduced-motion:reduce){.ec-rise,.ec-pop,.ec-flow,.ec-card::before,.ec-card::after,.ec-pop-pulse,.ec-sweep{animation:none!important}}',
+        // 通过门药丸的扫光（同样首尾在画外无缝循环）
+        '.ec-sweep{position:relative;overflow:hidden}',
+        '.ec-sweep::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;pointer-events:none;'
+          + 'background:linear-gradient(110deg,transparent 0%,color-mix(in srgb, ' + ACCENT + ' 28%, transparent) 50%,transparent 100%);'
+          + 'animation:ec-sweep 3.2s linear infinite}',
+        // 内容类只停动画不隐藏；仅装饰伪元素隐藏
+        '@media(prefers-reduced-motion:reduce){.ec-rise,.ec-pop,.ec-flow,.ec-pop-pulse{animation:none!important}.ec-hud::before,.ec-card::after,.ec-sweep::after{animation:none!important;opacity:0!important}}',
       ].join('')
       document.head.appendChild(style)
+      stylesInjected = true
     }
 
     // locale seat：apply 里注入；组件通过 useT() 订阅 revision，语言切换即时重渲染。
@@ -316,18 +336,25 @@ window.__ModuleLoader__.load({
       testing: 'tester', review: 'reviewer', delivery: 'ops', release: null,
     }
 
-    /** 由 state.plan 派生形态 B 判定（与 panel-projection.deriveMode 同口径）。 */
+    /** 由 state.plan 派生形态 B 判定（与 panel-projection.deriveMode 同口径的只读兜底）。 */
     function deriveModeOf(state) {
-      const units = Array.isArray(state?.plan) ? state.plan : []
-      if (units.length < 2) return 'A'
+      const plan = Array.isArray(state?.plan) ? state.plan : []
+      const candidates = plan.filter((u) => u?.status === 'todo')
+      const active = plan.filter((u) => u?.status === 'todo' || u?.status === 'doing')
+      if (candidates.length < 2) return 'A'
+      if (active.some((u) => !Array.isArray(u.ownerFiles) || u.ownerFiles.length === 0)) return 'A'
       const seen = new Set()
-      for (const u of units) {
+      const ids = new Set()
+      for (const u of active) {
+        if (ids.has(u.id)) return 'A'
+        ids.add(u.id)
         for (const f of u.ownerFiles || []) {
-          if (seen.has(f)) return 'A'
-          seen.add(f)
+          const key = String(f).replace(/\\/g, '/').toLowerCase().replace(/\/+$/, '')
+          if (seen.has(key)) return 'A'
+          seen.add(key)
         }
       }
-      return seen.size > 0 ? 'B' : 'A'
+      return 'B'
     }
 
     /** 增量 state 事件重算 cardOf 派生字段（避免面板下一岗位/确认卡陈旧，无需 ⟳）。 */
@@ -347,7 +374,7 @@ window.__ModuleLoader__.load({
       return {
         nextRole: STAGE_ROLE[s.stage] ?? null,
         mode,
-        parallelRoles: mode === 'B' ? (Array.isArray(s.plan) ? s.plan.map((u) => u.id) : []) : [],
+        parallelRoles: mode === 'B' ? (Array.isArray(s.plan) ? s.plan.filter((u) => u?.status === 'todo').map((u) => u.id) : []) : [],
         pendingConfirm,
         recordedDecisions: Object.entries(s.decisionBasis || {})
           .filter(([, basis]) => typeof basis === 'string' && basis.trim())
@@ -356,11 +383,37 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** 重连 onopen 用内存订阅意图重建宿主的会话↔工程根订阅（不落盘，保持 AC-12 断连清理语义）。 */
+    /** 重连 onopen 用内存订阅意图幂等重建宿主的会话↔工程根订阅（订阅不落盘，SSE 断连不清订阅）。 */
     async function restoreSubscriptions(view) {
       const roots = (Array.isArray(view.subscribedRoots) ? view.subscribedRoots : [])
         .filter((r) => typeof r === 'string' && r.trim())
       if (!roots.length) return
+      // 订阅与连接解耦：先读取宿主当前订阅，合并断线期间的新增根，绝不用 set 全量覆盖。
+      const current = await api('/api/weave/subscriptions?session=' + encodeURIComponent(view.session))
+      if (current?.ok && Array.isArray(current.projectRoots)) {
+        const hostRoots = current.projectRoots
+        const merged = [...new Set([...hostRoots, ...roots])]
+        if (sessionViews.get(view.session) !== view) return
+        if (merged.length !== roots.length) {
+          view.subscribedRoots = merged
+          emitView(view)
+        }
+        for (const root of roots) {
+          if (hostRoots.includes(root)) continue
+          const r = await api('/api/weave/subscriptions', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionId: view.session, action: 'subscribe', projectRoot: root }),
+          })
+          if (sessionViews.get(view.session) !== view) return
+          if (r?.ok === false) {
+            view.error = errorTextOf(r, tr('panel.readFailed'))
+            emitView(view)
+            return
+          }
+        }
+        return
+      }
       const r = await api('/api/weave/subscriptions', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -502,26 +555,27 @@ window.__ModuleLoader__.load({
       return r
     }
 
-    // 全部配色走 --dsw-alias-* theme token（fallback 仅为 token 缺失时的中性色），跟随主题。
+    // 前景/底色走 --dsw-alias-* theme token（深色下由 --ec-panel-bg 压成深靛黑），霓虹走 --ec-*。
     const panelStyle = {
       padding: '18px 20px',
       color: 'var(--dsw-alias-label-primary, inherit)',
-      background: 'var(--dsw-alias-bg-layer-1, transparent)',
+      background: 'var(--ec-panel-bg, var(--dsw-alias-bg-layer-1, transparent))',
       fontFamily: 'var(--dsw-alias-font-sans, inherit)',
       fontSize: '13px', lineHeight: 1.5,
     }
     const cardStyle = {
       position: 'relative', overflow: 'hidden',
       padding: '18px 20px',
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.28))',
-      borderRadius: '16px',
+      border: `1px solid color-mix(in srgb, var(--ec-neon-2) 45%, var(--dsw-alias-border-l1, rgba(127,127,127,.28)))`,
+      borderRadius: 0,
       // 大卡打底也用半透明层，让下层分区卡更贴合 dsh-context 的层叠质感
       background:
-        `radial-gradient(circle at 6% 0%, color-mix(in srgb, ${ACCENT} 10%, transparent), transparent 46%),`
-        + `radial-gradient(circle at 100% 100%, color-mix(in srgb, ${CYAN} 8%, transparent), transparent 42%),`
-        + 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.10))',
+        `radial-gradient(circle at 6% 0%, color-mix(in srgb, ${ACCENT} 12%, transparent), transparent 46%),`
+        + `radial-gradient(circle at 100% 100%, color-mix(in srgb, ${PURPLE} 14%, transparent), transparent 44%),`
+        + `radial-gradient(circle at 50% 100%, color-mix(in srgb, ${BLUE} 8%, transparent), transparent 50%),`
+        + 'var(--ec-panel-bg, var(--dsw-alias-bg-layer-1, rgba(127,127,127,.10)))',
       color: 'var(--dsw-alias-label-primary, inherit)',
-      boxShadow: `0 8px 30px rgba(127,127,127,.08), inset 0 1px 0 var(--dsw-alias-border-l1, rgba(127,127,127,.16))`,
+      boxShadow: `0 0 20px color-mix(in srgb, ${PURPLE} 16%, transparent), inset 0 0 0 1px color-mix(in srgb, ${ACCENT} 16%, transparent)`,
       fontFamily: 'var(--dsw-alias-font-sans, inherit)',
     }
     const headStyle = {
@@ -531,76 +585,111 @@ window.__ModuleLoader__.load({
     const titleStyle = {
       margin: 0, fontSize: '16px', fontWeight: 700, letterSpacing: '.3px',
       display: 'flex', alignItems: 'center', gap: '8px',
+      color: PURPLE,
     }
     const iconDotStyle = {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: '28px', height: '28px', borderRadius: '9px',
-      background: `linear-gradient(135deg, color-mix(in srgb, ${ACCENT} 30%, transparent), color-mix(in srgb, ${CYAN} 18%, transparent))`,
-      color: ACCENT, fontSize: '15px',
-      boxShadow: `0 0 0 1px color-mix(in srgb, ${ACCENT} 28%, transparent), 0 2px 10px color-mix(in srgb, ${ACCENT} 20%, transparent)`,
+      width: '28px', height: '28px', borderRadius: 0,
+      background: `linear-gradient(135deg, color-mix(in srgb, ${PURPLE} 34%, transparent), color-mix(in srgb, ${ACCENT} 22%, transparent))`,
+      color: PURPLE, fontSize: '15px',
+      boxShadow: `0 0 0 1px color-mix(in srgb, ${PURPLE} 55%, transparent), 0 0 10px color-mix(in srgb, ${PURPLE} 30%, transparent)`,
     }
     const iconBtnStyle = {
       width: '28px', height: '28px', padding: 0,
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
-      borderRadius: '8px', background: 'transparent',
-      color: 'var(--dsw-alias-label-secondary, var(--dsw-alias-label-primary, inherit))',
+      border: `1px solid color-mix(in srgb, ${PURPLE} 42%, var(--dsw-alias-border-l1, rgba(127,127,127,.34)))`,
+      borderRadius: 0, background: 'transparent',
+      color: PURPLE,
       fontSize: '15px', cursor: 'pointer', transition: 'transform .15s, opacity .15s',
     }
     const heroStyle = {
       display: 'flex', gap: '10px', marginBottom: '4px',
-      padding: '14px 16px', borderRadius: '12px',
+      padding: '14px 16px', borderRadius: 0,
       // 更亮一层的玻璃卡（layer-2），浮在大卡之上
       background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.16))',
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.28))',
-      boxShadow: '0 3px 14px rgba(127,127,127,.08), inset 0 1px 0 rgba(127,127,127,.12)',
+      border: `1px solid color-mix(in srgb, ${PURPLE} 34%, var(--dsw-alias-border-l1, rgba(127,127,127,.28)))`,
+      boxShadow: `0 0 10px color-mix(in srgb, ${PURPLE} 12%, transparent)`,
     }
     const heroCellStyle = { flex: 1, minWidth: 0 }
     const heroLabelStyle = {
-      fontSize: '11px', opacity: .6, textTransform: 'uppercase',
+      fontSize: '11px', opacity: .85, textTransform: 'uppercase',
+      fontFamily: 'var(--dsw-alias-font-mono, monospace)',
       letterSpacing: '.6px', marginBottom: '6px',
     }
     const badgeStyle = {
-      display: 'inline-block', padding: '4px 12px', borderRadius: '999px',
-      background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 16%, transparent), color-mix(in srgb, ${CYAN} 10%, transparent))`,
-      color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 32%, transparent)`,
+      display: 'inline-block', padding: '4px 12px', borderRadius: 0,
+      background: `linear-gradient(120deg, color-mix(in srgb, ${PURPLE} 22%, transparent), color-mix(in srgb, ${BLUE} 14%, transparent))`,
+      color: PURPLE,
+      border: `1px solid color-mix(in srgb, ${PURPLE} 55%, transparent)`,
       fontSize: '12px', fontWeight: 700,
-      boxShadow: `inset 0 1px 0 color-mix(in srgb, ${ACCENT} 20%, transparent)`,
+      boxShadow: `0 0 8px color-mix(in srgb, ${PURPLE} 18%, transparent)`,
     }
     // 阶段值：静态不闪烁，用前景主色保证清晰可读（不依赖可能偏暗的 accent）
     const stageBadgeStyle = {
-      display: 'inline-block', padding: '5px 13px', borderRadius: '999px',
-      background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 22%, transparent), color-mix(in srgb, ${CYAN} 14%, transparent))`,
+      display: 'inline-block', padding: '5px 13px', borderRadius: 0,
+      background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 22%, transparent), color-mix(in srgb, ${PURPLE} 18%, transparent))`,
       color: 'var(--dsw-alias-label-primary, inherit)',
-      border: `1px solid color-mix(in srgb, ${ACCENT} 40%, transparent)`,
+      border: `1px solid color-mix(in srgb, ${PURPLE} 60%, transparent)`,
       fontSize: '14px', fontWeight: 700, letterSpacing: '.2px',
-      boxShadow: `inset 0 1px 0 color-mix(in srgb, ${ACCENT} 20%, transparent)`,
+      boxShadow: `0 0 12px color-mix(in srgb, ${PURPLE} 22%, transparent)`,
     }
     const nextRoleTextStyle = { fontSize: '14px', fontWeight: 600 }
     const blockedStyle = { fontSize: '11px', opacity: .7, marginTop: '3px' }
     // 分区小卡：半透明分层底色（dsh-context 的 layer-1/2 打法），深色下即一层层黑色玻璃卡
     const sectionStyle = {
-      marginTop: '12px', padding: '12px 14px', borderRadius: '12px',
+      marginTop: '12px', padding: '12px 14px', borderRadius: 0,
         background: 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.12))',
-        border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
-        boxShadow: 'inset 0 1px 0 var(--dsw-alias-border-l1, rgba(127,127,127,.12)), 0 2px 10px rgba(127,127,127,.06)',
+        border: `1px solid color-mix(in srgb, ${PURPLE} 28%, var(--dsw-alias-border-l1, rgba(127,127,127,.22)))`,
+        boxShadow: `0 0 8px color-mix(in srgb, ${PURPLE} 10%, transparent)`,
     }
     const sectionTitleStyle = {
-      fontSize: '11px', opacity: .6, textTransform: 'uppercase',
+      fontSize: '11px', opacity: .8, textTransform: 'uppercase',
+      fontFamily: 'var(--dsw-alias-font-mono, monospace)',
       letterSpacing: '.6px', marginBottom: '9px',
+      color: PURPLE,
     }
+    // 阶段门药丸：过的亮、没过的暗（赛博方角霓虹描边）
     const gateRowStyle = { display: 'flex', gap: '8px', flexWrap: 'wrap' }
     const gateOnStyle = {
-      padding: '5px 13px', borderRadius: '999px', fontSize: '12px', fontWeight: 700,
-      background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 26%, transparent), color-mix(in srgb, ${CYAN} 14%, transparent))`,
+      padding: '5px 13px', borderRadius: 0, fontSize: '12px', fontWeight: 700,
+      background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 26%, transparent), color-mix(in srgb, ${PURPLE} 18%, transparent))`,
       color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 45%, transparent)`,
-      boxShadow: `0 2px 10px color-mix(in srgb, ${ACCENT} 22%, transparent)`,
+      border: `1px solid color-mix(in srgb, ${ACCENT} 60%, transparent)`,
+      boxShadow: `0 0 10px color-mix(in srgb, ${ACCENT} 24%, transparent)`,
     }
     const gateOffStyle = {
-      padding: '5px 12px', borderRadius: '999px', fontSize: '12px',
+      padding: '5px 12px', borderRadius: 0, fontSize: '12px',
       background: 'transparent', opacity: .65,
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
+      border: `1px solid color-mix(in srgb, ${DANGER} 38%, var(--dsw-alias-border-l1, rgba(127,127,127,.34)))`,
+    }
+    const gateTextStyle = (passed) => ({
+      fontFamily: 'var(--dsw-alias-font-mono, monospace)', fontSize: '11px',
+      fontWeight: passed ? 700 : 500, letterSpacing: '.6px', color: ACCENT,
+    })
+    // 拍板依据：两级折叠，默认收起，避免长段依据撑爆阶段门卡片
+    const basisWrapStyle = {
+      marginTop: '10px', paddingTop: '8px',
+      borderTop: `1px solid color-mix(in srgb, ${PURPLE} 26%, var(--dsw-alias-border-l1, rgba(127,127,127,.22)))`,
+    }
+    const basisSummaryStyle = {
+      fontFamily: 'var(--dsw-alias-font-mono, monospace)', fontSize: '11px',
+      color: PURPLE, letterSpacing: '.5px', opacity: .95,
+    }
+    const basisListStyle = { display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }
+    const basisItemStyle = {
+      padding: '6px 9px', borderRadius: 0,
+      background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10))',
+      border: `1px solid color-mix(in srgb, ${PURPLE} 26%, var(--dsw-alias-border-l1, rgba(127,127,127,.22)))`,
+    }
+    const basisItemSummaryStyle = { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px' }
+    const basisBriefStyle = {
+      flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+      color: 'var(--dsw-alias-label-secondary, var(--dsw-alias-label-primary, inherit))',
+    }
+    const basisFullStyle = {
+      marginTop: '7px', paddingTop: '7px', fontSize: '11px', lineHeight: 1.55,
+      whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: '180px', overflow: 'auto',
+      color: 'var(--dsw-alias-label-primary, inherit)',
+      borderTop: `1px dashed color-mix(in srgb, ${PURPLE} 30%, var(--dsw-alias-border-l1, rgba(127,127,127,.28)))`,
     }
     const stepRowStyle = { display: 'flex', alignItems: 'flex-start', width: '100%' }
     const stepItemStyle = {
@@ -614,31 +703,31 @@ window.__ModuleLoader__.load({
     }
     const stepDoneStyle = {
       ...stepDotBase,
-      background: `linear-gradient(135deg, color-mix(in srgb, ${ACCENT} 32%, transparent), color-mix(in srgb, ${CYAN} 20%, transparent))`,
+      background: `linear-gradient(135deg, color-mix(in srgb, ${ACCENT} 32%, transparent), color-mix(in srgb, ${BLUE} 18%, transparent))`,
       color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 50%, transparent)`,
-      boxShadow: `0 0 12px color-mix(in srgb, ${ACCENT} 24%, transparent)`,
+      border: `1px solid color-mix(in srgb, ${ACCENT} 65%, transparent)`,
+      boxShadow: `0 0 12px color-mix(in srgb, ${ACCENT} 30%, transparent)`,
     }
     const stepActiveStyle = {
       ...stepDotBase,
       width: '30px', height: '30px',
-      background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${CYAN} 32%, transparent), color-mix(in srgb, ${ACCENT} 20%, transparent))`,
-      color: ACCENT,
-      border: `2px solid ${ACCENT}`,
-      boxShadow: `0 0 0 4px color-mix(in srgb, ${ACCENT} 16%, transparent), 0 0 16px color-mix(in srgb, ${ACCENT} 50%, transparent)`,
+      background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${PURPLE} 38%, transparent), color-mix(in srgb, ${BLUE} 20%, transparent))`,
+      color: PURPLE,
+      border: `2px solid ${PURPLE}`,
+      // 一圈细黄光环作视觉锚点，外层紫光晕
+      boxShadow: `0 0 0 1px ${ANCHOR}, 0 0 0 4px color-mix(in srgb, ${PURPLE} 18%, transparent), 0 0 16px color-mix(in srgb, ${PURPLE} 48%, transparent)`,
     }
     const stepPendingStyle = {
       ...stepDotBase,
       background: 'transparent', opacity: .5,
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
+      border: `1px solid color-mix(in srgb, ${PURPLE} 25%, var(--dsw-alias-border-l1, rgba(127,127,127,.34)))`,
     }
     const stepLabelBase = { fontSize: '11px', whiteSpace: 'nowrap', opacity: .6 }
-    const stepLabelActive = { ...stepLabelBase, fontWeight: 700, opacity: 1, color: ACCENT }
-    const connectorBase = { flex: 1, height: '2px', margin: '13px 4px 0', background: TRACK, opacity: .5, borderRadius: '2px' }
-    const connectorDone = {
-      ...connectorBase, opacity: 1,
-      background: `linear-gradient(90deg, color-mix(in srgb, ${ACCENT} 70%, transparent), color-mix(in srgb, ${CYAN} 70%, transparent), color-mix(in srgb, ${ACCENT} 70%, transparent))`,
-    }
+    const stepLabelActive = { ...stepLabelBase, fontWeight: 700, opacity: 1, color: PURPLE }
+    // 连线三态纯色直线：已完成＝青，正在执行＝紫，未执行＝暗紫灰
+    const connectorStyle = { flex: 1, height: '2px', margin: '13px 4px 0', borderRadius: '1px' }
+    const connectorStroke = (done, active) => active ? PURPLE
+      : (done ? ACCENT : `color-mix(in srgb, ${PURPLE} 20%, ${TRACK})`)
     // 并行岗位：一个大节点下挂多个并行小节点（分叉），用竖线汇聚
     const forkWrapStyle = {
       display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -647,30 +736,30 @@ window.__ModuleLoader__.load({
     const forkNodeStyle = {
       ...stepDotBase,
       width: '30px', height: '30px',
-      background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${CYAN} 32%, transparent), color-mix(in srgb, ${ACCENT} 20%, transparent))`,
-      color: ACCENT,
-      border: `2px solid ${ACCENT}`,
-      boxShadow: `0 0 0 4px color-mix(in srgb, ${ACCENT} 16%, transparent), 0 0 16px color-mix(in srgb, ${ACCENT} 45%, transparent)`,
+      background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${PURPLE} 38%, transparent), color-mix(in srgb, ${BLUE} 20%, transparent))`,
+      color: PURPLE,
+      border: `2px solid ${PURPLE}`,
+      boxShadow: `0 0 0 1px ${ANCHOR}, 0 0 0 4px color-mix(in srgb, ${PURPLE} 18%, transparent), 0 0 16px color-mix(in srgb, ${PURPLE} 45%, transparent)`,
     }
     const forkBranchRowStyle = {
       display: 'flex', gap: '4px', justifyContent: 'center',
-      paddingTop: '4px', borderTop: `1px dashed color-mix(in srgb, ${ACCENT} 45%, transparent)`,
+      paddingTop: '4px', borderTop: `1px dashed color-mix(in srgb, ${PURPLE} 55%, transparent)`,
       maxWidth: '84px', flexWrap: 'wrap',
     }
     const forkLeafStyle = {
-      padding: '2px 6px', borderRadius: '6px', fontSize: '10px',
+      padding: '2px 6px', borderRadius: 0, fontSize: '10px',
       fontFamily: 'var(--dsw-alias-font-mono, monospace)',
-      background: `color-mix(in srgb, ${ACCENT} 18%, transparent)`,
-      color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 40%, transparent)`,
+      background: `color-mix(in srgb, ${PURPLE} 20%, transparent)`,
+      color: PURPLE,
+      border: `1px solid color-mix(in srgb, ${PURPLE} 55%, transparent)`,
       whiteSpace: 'nowrap',
     }
     const artifactGridStyle = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }
     const artifactGroupStyle = {
-      padding: '9px 11px', borderRadius: '10px',
+      padding: '9px 11px', borderRadius: 0,
       background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10))',
-      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
-      boxShadow: 'inset 0 1px 0 rgba(127,127,127,.12)',
+      border: `1px solid color-mix(in srgb, ${PURPLE} 26%, var(--dsw-alias-border-l1, rgba(127,127,127,.22)))`,
+      boxShadow: `0 0 6px color-mix(in srgb, ${PURPLE} 10%, transparent)`,
     }
     const artifactGroupHeadStyle = {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -679,17 +768,17 @@ window.__ModuleLoader__.load({
     const artifactCountStyle = { fontSize: '10px', opacity: .6, fontFamily: 'var(--dsw-alias-font-mono, monospace)' }
     const artifactItemsStyle = { display: 'flex', gap: '5px', flexWrap: 'wrap' }
     const artifactDoneStyle = {
-      padding: '3px 8px', borderRadius: '6px', fontSize: '10px',
+      padding: '3px 8px', borderRadius: 0, fontSize: '10px',
       fontFamily: 'var(--dsw-alias-font-mono, monospace)',
       background: `color-mix(in srgb, ${ACCENT} 20%, transparent)`,
       color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 40%, transparent)`,
+      border: `1px solid color-mix(in srgb, ${ACCENT} 55%, transparent)`,
     }
     const artifactMissingStyle = {
-      padding: '3px 8px', borderRadius: '6px', fontSize: '10px',
+      padding: '3px 8px', borderRadius: 0, fontSize: '10px',
       fontFamily: 'var(--dsw-alias-font-mono, monospace)',
       background: 'transparent', opacity: .75,
-      border: '1px dashed var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
+      border: `1px dashed color-mix(in srgb, ${BLUE} 40%, var(--dsw-alias-border-l1, rgba(127,127,127,.34)))`,
     }
     const planItemStyle = {
       display: 'flex', alignItems: 'center', gap: '8px',
@@ -703,9 +792,9 @@ window.__ModuleLoader__.load({
     }
     const confirmApproveStyle = {
       ...confirmBtnBase,
-      background: `color-mix(in srgb, ${ACCENT} 18%, transparent)`,
-      color: ACCENT,
-      border: `1px solid color-mix(in srgb, ${ACCENT} 45%, transparent)`,
+      background: `color-mix(in srgb, ${PURPLE} 22%, transparent)`,
+      color: PURPLE,
+      border: `1px solid color-mix(in srgb, ${PURPLE} 55%, transparent)`,
     }
     const confirmRejectStyle = {
       ...confirmBtnBase,
@@ -750,8 +839,20 @@ window.__ModuleLoader__.load({
       const decisions = Array.isArray(state.recordedDecisions) ? state.recordedDecisions
         : (Array.isArray(card?.recordedDecisions) ? card.recordedDecisions : [])
       const basisLines = decisions.length
-        ? h('div', { style: { marginTop: '8px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary, #888)' } },
-          decisions.map((d) => h('div', { key: d.gate }, `${d.gate}：${d.basis}`)))
+        ? h('details', { className: 'ec-basis', style: basisWrapStyle },
+          h('summary', { style: basisSummaryStyle }, `${t('panel.decisionBasis')} · ${decisions.length}`),
+          h('div', { style: basisListStyle }, decisions.map((d) => {
+            const text = String(d.basis ?? '').replace(/\s+/g, ' ').trim()
+            const brief = text.length > 78 ? `${text.slice(0, 78)}…` : text
+            return h('details', { key: d.gate, className: 'ec-basis-item', style: basisItemStyle },
+              h('summary', { style: basisItemSummaryStyle },
+                h('span', { style: gateTextStyle(true) }, d.gate),
+                h('span', { style: basisBriefStyle, title: text }, brief),
+              ),
+              h('div', { style: basisFullStyle }, d.basis),
+            )
+          })),
+        )
         : null
 
       // 岗位流水线步骤条：以当前 nextRole 定位 active，已产出交接物的标 done。
@@ -783,11 +884,17 @@ window.__ModuleLoader__.load({
           ))
         }
         if (i < ROLE_KEYS.length - 1) {
-          const connDone = isDone && i + 1 < roleIdx
+          const nextDone = Boolean(state.pipeline?.handoffs?.[ROLE_KEYS[i + 1]]) || (nextRole ? i + 1 < roleIdx : true)
+          const connDone = isDone && nextDone
+          const connActive = !connDone && i + 1 === roleIdx
+          const stroke = connectorStroke(connDone, connActive)
           steps.push(h('div', {
             key: `${key}-conn`,
-            className: connDone ? 'ec-flow' : undefined,
-            style: connDone ? connectorDone : connectorBase,
+            style: {
+              ...connectorStyle,
+              background: stroke,
+              boxShadow: connActive ? `0 0 8px color-mix(in srgb, ${PURPLE} 50%, transparent)` : 'none',
+            },
           }))
         }
       })
@@ -821,7 +928,7 @@ window.__ModuleLoader__.load({
         )))
         : h('span', { style: mutedStyle }, t('panel.none'))
 
-      return h('div', { className: 'ec-card', style: cardStyle },
+      return h('div', { className: 'ec-card ec-hud ec-hud-glow', style: cardStyle },
         h('div', { style: { ...headStyle, marginBottom: '10px' } },
           h('h4', { style: { ...titleStyle, fontSize: '13px', fontFamily: 'var(--dsw-alias-font-mono, monospace)' } },
             display.badge ? h('span', { style: badgeStyle }, display.badge) : null,
@@ -830,7 +937,7 @@ window.__ModuleLoader__.load({
         ),
         display.note ? h('div', { style: { fontSize: '12px', opacity: .75, marginBottom: '8px' } }, display.note) : null,
         // Hero：阶段 + 下一岗位（错落入场）
-        h('div', { className: 'ec-rise', style: { ...heroStyle, animationDelay: '0ms' } },
+        h('div', { className: 'ec-rise ec-hud', style: { ...heroStyle, animationDelay: '0ms' } },
           h('div', { style: heroCellStyle },
             h('div', { style: heroLabelStyle }, t('panel.stage')),
             h('span', { style: stageBadgeStyle }, stageName),
@@ -844,23 +951,23 @@ window.__ModuleLoader__.load({
           ),
         ),
         // 阶段门
-        h('div', { className: 'ec-rise', style: { ...sectionStyle, animationDelay: '60ms' } },
+        h('div', { className: 'ec-rise ec-hud', style: { ...sectionStyle, animationDelay: '60ms' } },
           h('div', { style: sectionTitleStyle }, t('panel.gates')),
           h('div', { style: gateRowStyle }, [gatePills, compliancePill]),
           basisLines,
         ),
         // 岗位流水线步骤条
-        h('div', { className: 'ec-rise', style: { ...sectionStyle, animationDelay: '120ms' } },
+        h('div', { className: 'ec-rise ec-hud', style: { ...sectionStyle, animationDelay: '120ms' } },
           h('div', { style: sectionTitleStyle }, t('panel.pipeline')),
           h('div', { style: stepRowStyle }, steps),
         ),
         // 缺失交接物
-        h('div', { className: 'ec-rise', style: { ...sectionStyle, animationDelay: '180ms' } },
+        h('div', { className: 'ec-rise ec-hud', style: { ...sectionStyle, animationDelay: '180ms' } },
           h('div', { style: sectionTitleStyle }, t('panel.handoffs')),
           artifactCards,
         ),
         // 计划
-        h('div', { className: 'ec-rise', style: { ...sectionStyle, animationDelay: '240ms' } },
+        h('div', { className: 'ec-rise ec-hud', style: { ...sectionStyle, animationDelay: '240ms' } },
           h('div', { style: sectionTitleStyle }, t('panel.plan')),
           plans,
         ),
@@ -961,7 +1068,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** 人拍板确认卡：只有 SSE 快照中某卡的 pendingConfirm.by === 'user' 时才显示。 */
+    /** 人拍板确认卡：仅当某卡的 pendingConfirm.by === 'user' 时显示（snapshot 与 state 事件均会更新该字段）。 */
     function EcConfirmCard(props) {
       ensureStyles()
       const t = useT()

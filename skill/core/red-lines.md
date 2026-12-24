@@ -11,4 +11,4 @@
 7. "我很有信心，所以算验证过了" → 信心 ≠ 证据；跑命令、贴输出、落 VERIFY-LOG。
 8. "前台顺手做了算了" → 违反两层边界：前台只把工作交主控、随时与用户对话，不读改项目文件、不写交接物与记忆、不跑命令/验证。
 9. "主控说拍板了" → 拍板必须落盘 `decisionBasis` 依据指针（PRD/ADR/发布记录），无依据不得放行下游。
-10. "根还在，状态应该有" → 宿主侧零 `.ec-state` 落盘，绑定与订阅全在易失内存；未绑定写口硬拒 `PANEL_NOT_BOUND`，须先确认项目根并 `ec_panel_bind` 绑定（或面板 `⌖` 订阅），不得从宿主 profile/进程工作目录猜根或重建状态。新工程合法的初始化路径是显式传入已确认的 `projectRoot` 调 `ec_stage(mode="init-state", projectRoot)`（仅过 `HOST_CWD_WRITE_BLOCKED`，已存在 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind`；这不是「从 cwd 重建状态」。
+10. "根还在，状态应该有" → 宿主侧零 `.ec-state` 落盘，绑定与订阅全在易失内存；未绑定写口硬拒 `PANEL_NOT_BOUND`，须先确认项目根并 `ec_panel_bind` 绑定（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根），不得从宿主 profile/进程工作目录猜根或重建状态。新工程合法的初始化路径是显式传入已确认的 `projectRoot` 调 `ec_stage(mode="init-state", projectRoot)`（仅过 `HOST_CWD_WRITE_BLOCKED`，已存在 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind`；这不是「从 cwd 重建状态」。

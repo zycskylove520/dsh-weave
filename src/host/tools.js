@@ -47,11 +47,11 @@ export function createEcTools({ store, gate }) {
       },
       gate: { type: 'string', enum: ['G1', 'G2', 'G3'], description: 'confirm-gate 时必填' },
       decision: { type: 'string', enum: ['approve', 'reject'], description: 'mode=go-no-go 时必填：显式发布决策' },
-      command: { type: 'string', description: 'mode=verify 及 G3 confirm-gate 时必填：本次真实运行的命令' },
+      command: { type: 'string', description: 'mode=verify 及 G3 / requireEvidence 门 confirm-gate 时必填：本次真实运行的命令' },
       userConfirmed: { type: 'boolean', description: '仅 gateAuthority=user 时 G1/G2 必填：确认卡由人点过才置 true' },
       decisionBasis: { type: 'string', description: '默认 gateAuthority=controller 时 G1/G2 必填：主控拍板落盘依据指针' },
       failingTest: { type: 'string', description: 'mode=tdd 时必填：失败测试文件/用例指针' },
-      outputDigest: { type: 'string', description: 'mode=tdd/green/verify 及 G3 confirm-gate 时必填：本次真实运行的命令输出摘要' },
+      outputDigest: { type: 'string', description: 'mode=tdd/green/verify 及 G3 / requireEvidence 门 confirm-gate 时必填：本次真实运行的命令输出摘要' },
       units: {
         type: 'array',
         description: 'mode=plan 时必填：PLAN 单元数组；写入 state.plan（全量替换）',
@@ -83,6 +83,8 @@ export function createEcTools({ store, gate }) {
     async execute(args, exec) {
       if (cancelled(exec)) return CANCELLED()
       const mode = args.mode ?? 'query'
+      const VALID_MODES = new Set(['query', 'init-state', 'confirm-gate', 'next-role', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated', 'go-no-go', 'compliance'])
+      if (!VALID_MODES.has(mode)) return { ok: false, error: ecError('INVALID_INPUT', `未知 ec_stage mode：${mode}`, { mode }) }
       // init-state 独立守卫：只查宿主 cwd，绝不检查内存绑定（否则重绑定死锁）。
       if (mode === STAGE_INIT_MODE) {
         const { root, error } = withRoot(args, false)
@@ -146,7 +148,12 @@ export function createEcTools({ store, gate }) {
             const r = await gate.confirmG3(root, { command, outputDigest })
             return r.ok ? { ok: true, ...r.value } : r
           }
-          const r = await gate.confirmGate(root, args.gate, { decisionBasis: args.decisionBasis, userConfirmed: args.userConfirmed })
+          const cmd = String(args.command ?? '').trim()
+          const out = String(args.outputDigest ?? '').trim()
+          const evidence = cmd && out ? `${cmd} :: ${out}` : undefined
+          const r = await gate.confirmGate(root, args.gate, {
+            decisionBasis: args.decisionBasis, evidence, userConfirmed: args.userConfirmed,
+          })
           return r.ok ? { ok: true, ...r.value } : r
         }
         const state = await gate.read(root)
@@ -197,7 +204,13 @@ export function createEcTools({ store, gate }) {
         const update = ARTIFACT_WRITE_ACTIONS.has(args.action)
           ? (patch) => gate.update(root, patch)
           : undefined
-        return await artifactAction({ ...args, projectRoot: root, update })
+        // validate 省略 path 时沿用 state.json 已登记的指针（支持 create 时指定自定义 tmp 路径）。
+        let explicitPath = args.path
+        if (args.action === 'validate' && !explicitPath) {
+          const state = await gate.read(root)
+          explicitPath = state.artifacts?.[args.kind] ?? undefined
+        }
+        return await artifactAction({ ...args, path: explicitPath, projectRoot: root, update })
       } catch (e) {
         return normalizeToolError(e, '交接物操作失败')
       }

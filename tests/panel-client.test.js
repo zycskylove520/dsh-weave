@@ -34,10 +34,26 @@ describe('Client SSE 契约与旧概念零残留', () => {
     assert.match(client, /by\s*!==\s*'user'|by\s*===\s*'user'/)
   })
 
-  test('locale 键与 DICT 一致且 node --check 通过', () => {
-    const zhKeys = Object.keys(JSON.parse(zh))
-    const enKeys = Object.keys(JSON.parse(en))
-    assert.deepEqual(enKeys.sort(), zhKeys.sort())
+  test('locale 展平后与内联 DICT 逐键逐值一致且 node --check 通过', () => {
+    const flatten = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => {
+      const key = prefix ? `${prefix}.${k}` : k
+      return v && typeof v === 'object' && !Array.isArray(v) ? flatten(v, key) : [[key, v]]
+    })
+    const zhFlat = Object.fromEntries(flatten(JSON.parse(zh)))
+    const enFlat = Object.fromEntries(flatten(JSON.parse(en)))
+    assert.deepEqual(Object.keys(enFlat).sort(), Object.keys(zhFlat).sort())
+    const m = client.match(/const DICT = (\{[\s\S]*?\n    \})/)
+    assert.ok(m, '缺内联 DICT')
+    const dict = runInNewContext(`(${m[1]})`)
+    for (const [locale, flat] of [['zh', zhFlat], ['en', enFlat]]) {
+      const inline = dict[locale]
+      assert.deepEqual(Object.keys(inline).sort(), Object.keys(flat).sort(), `${locale} 键集合不一致`)
+      for (const k of Object.keys(flat)) assert.equal(inline[k], flat[k], `${locale}.${k} 文案不一致`)
+    }
+    for (const key of Object.keys(zhFlat)) {
+      assert.deepEqual([...zhFlat[key].matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort(),
+        [...enFlat[key].matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort(), `占位符不一致：${key}`)
+    }
     execFileSync(process.execPath, ['--check', clientFile], { stdio: 'pipe' })
   })
 })

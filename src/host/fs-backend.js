@@ -13,7 +13,7 @@ import { existsSync as fsExistsSync } from 'node:fs'
 import { posix } from 'node:path'
 import { parseRemoteRoot, RemoteFs, shellQuote } from './remote-fs.js'
 
-/** 运行期注入的远程环境（由 index.js apply 设置）：DSH 原生 subprocess 服务。 */
+/** 进程作用域注入的远程环境（由 index.js apply 设置）：DSH 原生 subprocess 服务。 */
 const runtime = { subprocess: null }
 
 /** 注入远程运行环境（插件 apply 时调用）。subprocess 为 DSH 原生 ctx.subprocess。 */

@@ -73,10 +73,10 @@ describe('两层八角色 · 主控拍板与记忆审计', () => {
     }
     const bad = await runEcCommand('go-no-go approve', root)
     assert.equal(bad.error.code, 'NO_DECISION_BASIS')
-    const ok = await runEcCommand('go-no-go approve --basis RELEASE.md §发布检查', root)
+    const ok = await runEcCommand('go-no-go approve --basis "RELEASE.md §发布检查"', root)
     assert.equal(ok.ok, true, JSON.stringify(ok.error))
     assert.equal(ok.decision, 'go')
-    assert.equal((await ecGate.read(root)).decisionBasis.goNoGo, 'RELEASE.md')
+    assert.equal((await ecGate.read(root)).decisionBasis.goNoGo, 'RELEASE.md §发布检查')
   })
 
   test('memory-updated 登记主控记忆更新（审计提示，不机械拦截 ec_memory）', async () => {

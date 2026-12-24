@@ -277,7 +277,7 @@ async function initRoot(stage = 'coding') {
 }
 
 describe('SSE 断线重连订阅重建与增量派生字段', () => {
-  test('F-01 重连探针：首连 snapshot → close → 真实 Last-Event-ID 重连 → action:set 重建订阅 → publish 新状态送达', async () => {
+  test('F-01 重连探针：首连 snapshot → close → 真实 Last-Event-ID 重连 → 订阅保留不覆盖 → publish 新状态送达', async () => {
     const handler = mountHandler()
     const { r, gate, state: init } = await initRoot('coding')
     const b = await call(handler, 'POST', '/api/weave/bind', { projectRoot: r, sessionId: 's1' })
@@ -302,10 +302,10 @@ describe('SSE 断线重连订阅重建与增量派生字段', () => {
     const reconnectFrames = parseSseFrames(hs.instances[1].stream.chunks.join(''))
     assert.ok(reconnectFrames.some((f) => f.event === 'snapshot' || f.comment), '按序补发或 : replay-complete')
 
-    await waitFor(() => hs.clientCalls.some((c) => c.method === 'POST' && c.path === '/api/weave/subscriptions' && c.body?.action === 'set'),
-      'onopen 用内存 subscribedRoots 调 POST /subscriptions action:set 重建订阅')
-    const setCall = hs.clientCalls.find((c) => c.body?.action === 'set')
-    assert.deepEqual(setCall.body.projectRoots, [r])
+    // 订阅与连接解耦：宿主已保留订阅，重连不得用 action:set 覆盖断线期间的新增根
+    await waitFor(() => hs.clientCalls.some((c) => c.method === 'GET' && c.path.startsWith('/api/weave/subscriptions?session=')),
+      'onopen 先读取宿主当前订阅')
+    assert.equal(hs.clientCalls.some((c) => c.body?.action === 'set'), false, '宿主订阅仍在时不得全量覆盖')
     const subsAfterReconnect = await call(handler, 'GET', '/api/weave/subscriptions?session=s1')
     assert.ok(subsAfterReconnect.json.projectRoots.length > 0, 'SUBS_AFTER_RECONNECT>0')
 

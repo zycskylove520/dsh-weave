@@ -326,7 +326,7 @@ describe('多会话 SSE 隔离与健壮性（AUD-M3/M2/S1/S9/AUD-S14）', () => 
     })).status, 200)
     sA.close()
     const replay = await openStreamEx(handler, '/api/weave/stream?session=sA', {
-      'last-event-id': String(baseline),
+      'last-event-id': `${store.generation}:${baseline}`,
     })
     const frames = framesOf(replay.chunks.join(''))
     assert.equal(frames.some((f) => f.data?.session === 'sB'), false, '不得补发 sB 的 snapshot/subscribed 事件')
@@ -349,7 +349,7 @@ describe('多会话 SSE 隔离与健壮性（AUD-M3/M2/S1/S9/AUD-S14）', () => 
     assert.equal(snap.data.session, 'sA')
     assert.deepEqual(snap.data.cards.map((c) => c.projectRoot).sort(), [rA1, rA2].sort())
     assert.equal(snap.data.cards.some((c) => c.projectRoot === rB), false)
-    assert.equal(Number(snap.id), store.nextEventId - 1, 'snapshot 事件 ID 与 ring buffer 对齐')
+    assert.equal(Number(snap.id.split(':').pop()), store.nextEventId - 1, 'snapshot 事件 ID 与 ring buffer 对齐')
     stale.close()
   })
 

@@ -6,7 +6,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { checkGate, nextRole, gatesBetween, gateComplianceOf, ROLE_TIERS, DEFAULT_PIPELINE } from '../src/host/rules.js'
 
-/** 门规则表（与 CONTRACT §4.2 默认值一致）。 */
+/** 门规则表（与 DEFAULT_GATES 默认值一致）。 */
 const RULES = {
   G1: { requiredArtifacts: ['prd'], requireUserConfirm: false, requireEvidence: false },
   G2: { requiredArtifacts: ['adr', 'contract'], requireUserConfirm: false, requireEvidence: false },

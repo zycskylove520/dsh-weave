@@ -72,7 +72,7 @@ description: "一语织物（Weave）· DSH 织物模式专用分层代码工程
 10. **TDD 硬前置（无例外）**：写任何生产/业务代码（含行为保持型重构）前，先写失败测试、看到它真的失败并调 `ec_stage(mode="tdd", failingTest, outputDigest)` 记红灯，才写实现；改完调 `mode="green"`。G3 机械要求 `tdd.redRecorded=true`，不存在「基线绿免红灯」路径。
 11. **证据先于断言**：宣称完成前必须真实跑命令并落证据；"应该能过/上次跑过/agent 说成功/我有信心"都不算。
 12. **两层边界硬约束**：前台只把工作交主控、随时与用户对话，首轮用 `ask_user_question` 弹窗选项确认项目根、**必要时允许弹阻塞提问卡片确认用户意图并代后台提问**，不读改项目文件、不写交接物与记忆、不跑命令/验证、不弹阶段门/人工确认卡、不等待轮询、不越过主控直接派活；后台（主控与六执行岗）**一律禁止直接向用户提问或弹窗**，需问用户时把结构化 `question` 提交前台代提；用 DSH 原生异步委派（立即返回 + 完成通知自动唤醒），异步问进度，静默轮次输出 `NO_REPLY`。
-13. **绑定优先、`init-state` 死锁解除与错误语义**：先确认项目根 → 若 `<root>/.ec-state/state.json` 缺失则先 `ec_stage(mode="init-state", projectRoot)` 原子创建初始状态 → `ec_panel_bind(projectRoot)` 绑定（或面板 `⌖` 订阅）→ 宿主内存投影 + hook 广播 → SSE 推送。`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`、不依赖内存绑定、不创建宿主文件，已存在返回 `STATE_EXISTS` 不覆盖；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件；宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；其余写口在宿主内存无绑定时硬拒 `PANEL_NOT_BOUND` 且不写任何文件（只读/纯计算口 `query`/`next-role`/`compliance`/`validate`/`list`/`recall`/`audit` 不受此限，`compliance` 与 `validate` 为纯读/纯计算不写盘）。重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底，须重新绑定，无需任何触发口令。
+13. **绑定优先、`init-state` 死锁解除与错误语义**：先确认项目根 → 若 `<root>/.ec-state/state.json` 缺失则先 `ec_stage(mode="init-state", projectRoot)` 原子创建初始状态 → `ec_panel_bind(projectRoot)` 绑定（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根）→ 宿主内存投影 + hook 广播 → SSE 推送。`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`、不依赖内存绑定、不创建宿主文件，已存在返回 `STATE_EXISTS` 不覆盖；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件；宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；其余写口在宿主内存无绑定时硬拒 `PANEL_NOT_BOUND` 且不写任何文件（只读/纯计算口 `query`/`next-role`/`compliance`/`validate`/`list`/`recall`/`audit` 不受此限，`compliance` 与 `validate` 为纯读/纯计算不写盘）。重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底，须重新绑定，无需任何触发口令。
 14. **每次任务完成后更新工程记忆 + 收尾门合规**：主控是唯一记忆写者，收集全部汇报后先更新 `.project_memory/` 至最新、调 `ec_stage(mode="memory-updated")` 登记，再做 `ec_stage(mode="compliance")` 二元判定；收尾三项硬判据（门合规 + 两层角色模型 + 主控已更新记忆）全真才可宣称完成。项目根确认前"不得写任何文件"的红线优先。
 
 ### 4.1 反合理化红线（出现即视为违规，停下按正规流程走）
@@ -89,7 +89,7 @@ description: "一语织物（Weave）· DSH 织物模式专用分层代码工程
 
 ## 五、工程记忆主线（织物模式入口）
 
-织物模式首轮直说需求即按 `workflows/weave-mode-entry.md` 与 `workflows/init-project-memory.md` 执行：先强制前置询问项目根，确认前不写任何文件；确认后若缺 `state.json` 先 `ec_stage(mode="init-state", projectRoot)` 原子创建，再 `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）解除新工程死锁；绑定后宿主内存投影生效、写口广播经 SSE 推送，有代码无记忆直接建库（init→通读源码→五件套落盘→`ec_memory audit` ≥60），空目录/已有记忆才问下一步。
+织物模式首轮直说需求即按 `workflows/weave-mode-entry.md` 与 `workflows/init-project-memory.md` 执行：已有记忆或本会话已确认过同一根时免确认，否则首轮仅用弹窗确认项目根，确认前不写任何文件；确认后若缺 `state.json` 先 `ec_stage(mode="init-state", projectRoot)` 原子创建，再 `ec_panel_bind(projectRoot)`（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根）解除新工程死锁；绑定后宿主内存投影生效、写口广播经 SSE 推送，有代码无记忆直接建库（init→通读源码→五件套落盘→`ec_memory audit` ≥60），空目录直接交产品岗主导需求澄清，已有记忆按用户意图接单。
 
 **每次任务完成后必更新工程记忆目录**（P0 第 14 条）：主控刷新 `status.md`、核对 `INDEX.md` 指针、规范/决策变化写回职责目录并标日期带证据、问题进 `open-questions.md`；无规范变更也不跳过。建库初始落盘由单一承接 agent 独占、主控核验。
 
@@ -99,7 +99,7 @@ description: "一语织物（Weave）· DSH 织物模式专用分层代码工程
 
 ## 七、完成检查
 
-- [ ] 项目根已向用户确认并经「`init-state`（如需）→ `ec_panel_bind`」绑定（或面板 `⌖` 订阅），确认前未写任何文件；未绑定写口已被 `PANEL_NOT_BOUND` 机械拦住、宿主 cwd/profile 已被 `HOST_CWD_WRITE_BLOCKED` 拦住？
+- [ ] 项目根已向用户确认并经「`init-state`（如需）→ `ec_panel_bind`」绑定（面板 `⌖` 仅可在已绑定根间订阅/取消订阅，不可绑定新根），确认前未写任何文件；未绑定写口已被 `PANEL_NOT_BOUND` 机械拦住、宿主 cwd/profile 已被 `HOST_CWD_WRITE_BLOCKED` 拦住？
 - [ ] 门合规硬判定通过：`GATE-LOG.md` 对适用门各有「通过」行且无「绕过」、主控拍板依据与 G3 证据指针齐全、凡「拦住」行已闭合（`ec_stage(mode="compliance")`）？
 - [ ] 收尾三项硬判据全真：门合规 + 两层角色模型 + 主控已调 `ec_stage(mode="memory-updated")` 登记？
 - [ ] 写码前读了对应语言规范？TDD 红灯在前？证据先于断言、落 `VERIFY-LOG.md`？

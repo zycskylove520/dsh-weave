@@ -8,6 +8,33 @@ import { memoryAction, LAYERS } from './memory.js'
 import { guardWrite, hostCwdGuard } from './panel-store.js'
 import { COMMAND_WRITE_SUBCOMMANDS, MEMORY_WRITE_ACTIONS } from './write-modes.js'
 
+/** 引号感知分词：支持 "..." / '...' 与反斜杠转义，保留 --key=value 形态。 */
+export function tokenizeCommand(line) {
+  const text = String(line ?? '')
+  const tokens = []
+  let cur = ''
+  let quote = null
+  let started = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\' && i + 1 < text.length) { cur += text[++i]; continue }
+      if (ch === quote) { quote = null; continue }
+      cur += ch
+      continue
+    }
+    if (ch === '"' || ch === "'") { quote = ch; started = true; continue }
+    if (/\s/.test(ch)) {
+      if (started) { tokens.push(cur); cur = ''; started = false }
+      continue
+    }
+    started = true
+    cur += ch
+  }
+  if (started) tokens.push(cur)
+  return tokens
+}
+
 /** 从命令行解析 --root <projectRoot>（不派生 cwd）。 */
 export function parseRootFlag(line) {
   const text = String(line ?? '')
@@ -63,7 +90,7 @@ export function createEcCommand({ store, gate }) {
       }
       root = bound[0]
     }
-    const parts = String(parsed.line).trim().split(/\s+/).filter(Boolean)
+    const parts = tokenizeCommand(parsed.line)
     const sub = (parts[0] === '/ec' ? parts[1] : parts[0]) ?? 'status'
     const rest = parts.slice(parts[0] === '/ec' ? 2 : 1)
     const isMemoryWrite = sub === 'memory' && MEMORY_WRITE_ACTIONS.has(rest[0] ?? 'query')
@@ -96,8 +123,13 @@ export function createEcCommand({ store, gate }) {
         return r.ok ? { ok: true, command: 'new-task', archived: r.value.archived, stage: r.value.state.stage, state: r.value.state } : r
       }
       const flag = (name) => {
-        const i = rest.findIndex((a) => a === `--${name}`)
-        return i >= 0 ? rest[i + 1] : undefined
+        const eq = `--${name}=`
+        for (let i = 0; i < rest.length; i++) {
+          const a = rest[i]
+          if (a.startsWith(eq)) return a.slice(eq.length)
+          if (a === `--${name}`) return rest[i + 1]
+        }
+        return undefined
       }
       if (sub === 'tdd' || sub === 'green' || sub === 'verify') {
         let r
@@ -107,12 +139,7 @@ export function createEcCommand({ store, gate }) {
         return r.ok ? { ok: true, command: sub, stage: r.value.stage } : r
       }
       if (sub === 'plan') {
-        const original = String(line)
-        const idx = original.indexOf('--units')
-        let raw = idx >= 0 ? original.slice(idx + '--units'.length).trim() : ''
-        if (raw.length >= 2 && ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")))) {
-          raw = raw.slice(1, -1)
-        }
+        const raw = flag('units') ?? ''
         let units
         try { units = JSON.parse(raw) } catch {
           return { ok: false, error: ecError('INVALID_INPUT', '/ec plan 的 --units 须为 JSON 数组字符串') }
@@ -129,7 +156,13 @@ export function createEcCommand({ store, gate }) {
           const r = await gate.confirmG3(root, { command: flag('cmd'), outputDigest: flag('out') })
           return r.ok ? { ok: true, command: 'gate', ...r.value } : r
         }
-        const r = await gate.confirmGate(root, gateId, { decisionBasis: flag('basis'), userConfirmed: rest.includes('--confirm') ? true : undefined })
+        const cmd = flag('cmd')
+        const out = flag('out')
+        const evidence = cmd && out ? `${cmd} :: ${out}` : undefined
+        const r = await gate.confirmGate(root, gateId, {
+          decisionBasis: flag('basis'), evidence,
+          userConfirmed: rest.includes('--confirm') ? true : undefined,
+        })
         return r.ok ? { ok: true, command: 'gate', ...r.value } : r
       }
       if (sub === 'memory-updated') {

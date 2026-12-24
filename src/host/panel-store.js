@@ -26,6 +26,9 @@ export function createPanelStore() {
     projects: new Map(),
     digests: new Map(),
     events: [],
+    // 每次进程内 apply 生成唯一代际；事件 ID 带代际前缀，宿主重启后旧 Last-Event-ID
+    // 绝不会与新 store 的纯序号碰撞，必然触发全量 snapshot 重同步。
+    generation: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     nextEventId: 1,
     subscriptions: new Map(),
     streams: new Map(),
@@ -131,7 +134,7 @@ export function warn(store, message) {
  * @returns {object} PanelEvent
  */
 export function allocateEvent(store, event) {
-  const id = String(store.nextEventId++)
+  const id = `${store.generation}:${store.nextEventId++}`
   const at = Date.now()
   const evt = {
     id,
@@ -208,7 +211,7 @@ export function clearSessionSubscriptions(store, sessionId) {
   store.subscriptions.delete(sid)
 }
 
-/** 清理 sessionId 的全部订阅与活跃流（SSE req.on('close') 触发）。 */
+/** 清理 sessionId 的全部订阅与活跃流（宿主插件卸载 / 软件关闭时由 apply disposer 触发）。 */
 export function clearSession(store, sessionId) {
   const sid = String(sessionId || '').trim()
   clearSessionSubscriptions(store, sessionId)
@@ -271,14 +274,25 @@ export async function bindProject(store, gate, projectRoot, sessionId) {
     const sid = sessionId ? String(sessionId).trim() : null
     if (sid) subscribeSession(store, sid, root)
     // 无 sid 的重复绑定只刷新状态与摘要，绝不广播空 snapshot；保留 subscribers 与卡片。
-    const eventId = sid
-      ? publish(store, {
+    // 有 sid 时：先给其他已订阅会话发根级 state（携带完整 card），避免重复绑定后其卡片陈旧；
+    // 再给绑定 sid 发其专属 snapshot（只在单订阅者时仍为单次事件，不改变既有契约）。
+    let eventId = null
+    if (sid) {
+      const others = [...binding.subscribers].filter((s) => s !== sid)
+      if (others.length) {
+        publish(store, {
+          event: 'state',
+          projectRoot: root,
+          data: { type: 'state', projectRoot: root, state, card: cardOf(store, root) },
+        }, root)
+      }
+      eventId = publish(store, {
         event: 'snapshot',
         projectRoot: root,
         session: sid,
         data: snapshotOf(store, sid),
       }, root)
-      : null
+    }
     return {
       ok: true, projectRoot: root, stateFileExists: true, state,
       display: binding.display, subscribers: [...binding.subscribers],
