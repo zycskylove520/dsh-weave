@@ -22,7 +22,7 @@
 - **需求澄清闭环**：用户模糊需求原话交主控 → 主控派产品岗 → 产品岗自主判断需向用户核对的问题（数量、内容、轮次由产品岗决定，不预设固定数量）→ 以结构化 `question` 经主控原样转前台 → 前台弹窗询问并把答复原样回传产品岗；仍不清晰可继续多轮往返，直到需求收敛为可判定验收标准才落 PRD 并送主控拍板 G1。主控不得拦截或代答，后台不得直接向用户提问。
 - **后台边界**：主控与六执行岗一律禁止直接向用户提问或弹阻塞提问卡片；如需确认，必须把结构化 `question` 提交前台代为弹窗提问，拿到答复后再继续。主控必须通过 `subagent` 逐岗派发六执行岗，不保留任何单线程降级；发布拍板统一走 `ec_stage(mode="go-no-go", decision, decisionBasis)`，禁止手改 `state.json`。
 - **记忆目录**：唯一为 `<项目根>/.project_memory/`，由空文件 `.weave` 标记所有权；无标记目录由本插件自动认领并补写标记，零降级目录；`ec_artifact` 创建 `tmp/` 时同步打标记。
-- **Timeline 协同**：DSH 官方可选插件 Timeline 开启时，织物模式主动维护共享任务树（`timeline_tree` / `timeline_tasks` / `timeline_pull`），派活单带 `Timeline: tree=<id>; tasks=<ids>`，六执行岗与 G1/G2/G3 映射到任务节点；`state.plan` 与织造面板分别承担机械并行/合规判据与工程状态视图，三者并存互不替代。
+- **织造面板为唯一进度视图**：织物模式不兼容、不调用任何外部任务树插件；进度由 `ec_panel_update` 主动写入织造面板，`state.plan` 与 `GATE-LOG` 承担机械并行/合规判据。
 - **收尾硬门**：收尾三项硬判据之外，`state.plan` 存在未标 `done` 单元时 `compliance` 机械不通过。
 - **主控三权**：管理六执行岗（岗位间保序、研发岗内条件并行）；完全代行 G1/G2/go-no-go 拍板并落盘 `decisionBasis`；唯一记忆写者（收集全部汇报后先更新记忆目录再向前台汇报，并登记 `memory-updated`）。
 - **工程纪律**：G3 机械要求 TDD 红灯 + 验证证据；交接物落 `.project_memory/tmp/` 并登记指针；PLAN 单元同步进 `state.plan`；建库五件套 + `audit qualityScore ≥ 60`；写码前 `recall` 检索套用。

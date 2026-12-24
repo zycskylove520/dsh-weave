@@ -109,18 +109,16 @@ describe('A7 · PLAN 单元状态机械硬门', () => {
   })
 })
 
-describe('Timeline 协同 · 织物模式主动维护共享任务树', () => {
-  test('prompt 明确 Timeline 与 state.plan / 织造面板并存且派活单带 tree/tasks 引用', () => {
+describe('唯一进度视图 · 不兼容外部任务树插件', () => {
+  test('prompt 与文档零 Timeline 兼容条款，织造面板为唯一进度视图', () => {
+    const files = ['src/host/prompt-section.js', 'skill/workflows/front-controller-mode.md', 'docs/PRD.md', 'docs/CONTRACT.md']
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8')
+      assert.equal(/timeline_tree|timeline_tasks|timeline_pull|Timeline 协同|Timeline: tree=/.test(text), false, `${f} 仍含 Timeline 兼容`)
+    }
     const prompt = readFileSync('src/host/prompt-section.js', 'utf8')
-    for (const term of [
-      'Timeline 协同（硬，官方可选插件）',
-      'timeline_tree(action="start"',
-      'timeline_tasks',
-      'timeline_pull',
-      'Timeline: tree=<id>; tasks=<ids>',
-      '三者并存、互不替代',
-      '主动兼容并协同，不覆盖',
-    ]) assert.ok(prompt.includes(term), `prompt 缺 ${term}`)
+    assert.ok(prompt.includes('织造面板维护（硬，主动写入，唯一进度视图）'))
+    assert.ok(prompt.includes('织物模式不使用任何外部任务树插件'))
   })
 })
 
