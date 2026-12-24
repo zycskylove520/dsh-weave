@@ -27,7 +27,7 @@
 
 | 工具 | 用途 | 关键契约 |
 |---|---|---|
-| `ec_panel_bind` | 绑定工程根并装入内存广播 | 入参 `{projectRoot, sessionId?}`；成功返回 `{ok:true, projectRoot, stateFileExists:true, state, display, subscribers, ownerSessionId, eventId}`；缺文件 `STATE_MISSING` 且不创建文件；重复绑定幂等 |
+| `ec_panel_bind` | 绑定工程根并装入内存广播 | 入参 `{projectRoot, sessionId?}`；`sessionId` 缺省时取 `exec.agent.session.id`，仅订阅发起绑定的会话，其他会话不自动订阅；成功返回 `{ok:true, projectRoot, stateFileExists:true, state, display, subscribers, ownerSessionId, eventId}`；缺文件 `STATE_MISSING` 且不创建文件；重复绑定幂等 |
 | `ec_panel_update` | 仅发布纯展示信息 | `display` 白名单 `{title?,note?,badge?}`，未知键或空对象 `INVALID_INPUT`；绝不读写 `state.json`，不触发 hook 重读 |
 | `ec_stage` | 阶段/门/岗位/证据/计划/发布/合规 | `query` 返回 `stateFileExists` 等只读视图；`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`（缺文件原子写、已存在 `STATE_EXISTS`）；其余写模式过两道守卫；G1/G2 主控拍板须 `decisionBasis`，G3 须 `command`+`outputDigest`，`go-no-go` 须显式 `approve`/`reject` 与 `decisionBasis`；`compliance` 纯计算不写盘，且要求 `state.plan` 单元全 `done` |
 

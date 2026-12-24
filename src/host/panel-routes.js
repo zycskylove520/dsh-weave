@@ -6,7 +6,7 @@ import { DOMAIN_CODES, resolveAllowedRoot, statePathOf } from './gate-service.js
 import { metricsAction } from './metrics.js'
 import { backendExists } from './fs-backend.js'
 import {
-  allocateEvent, autoSubscribeOnce, bindProject, clearSession, guardWrite, hostCwdGuard, warn, writeToSessions,
+  allocateEvent, bindProject, clearSession, guardWrite, hostCwdGuard, warn, writeToSessions,
   refreshFromProject, setSessionSubscriptions, subscribeSession, unsubscribeRoot,
 } from './panel-store.js'
 import { cardOf, pendingConfirmOf, recordedDecisionsOf, replayPlanOf, serializeSseFrame, snapshotOf } from './panel-projection.js'
@@ -194,7 +194,6 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
             connection: 'keep-alive',
           })
           res.flushHeaders?.()
-          autoSubscribeOnce(store, sid)
           const plan = replayPlanOf(store.events, lastEventId, store.nextEventId, {
             sessionId: sid,
             subscribedRoots: store.subscriptions.get(sid) || new Set(),
@@ -267,7 +266,6 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
           const rootInput = url.searchParams.get('projectRoot')
           const sid = String(url.searchParams.get('session') || '').trim()
           if (!rootInput && !sid) return sendJson(res, 400, { ok: false, error: { code: 'INVALID_INPUT', message: 'projectRoot 或 session 必填' } })
-          if (sid) autoSubscribeOnce(store, sid)
           const roots = rootInput ? [rootInput] : [...(store.subscriptions.get(sid) || [])]
           for (const r of roots) {
             const e = hostCwdGuard(r)

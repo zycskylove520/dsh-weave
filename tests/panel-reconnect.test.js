@@ -362,8 +362,8 @@ describe('SSE 断线重连订阅重建与增量派生字段', () => {
       artifacts: { ...init.artifacts, prd: true, adr: true, contract: true, brief: true, findings: true },
       decisionBasis: { G1: 'PRD 拍板', G2: 'ADR 拍板' },
       plan: [
-        { id: 'P1', target: 'A', ownerFiles: ['a.js'], status: 'done' },
-        { id: 'P2', target: 'B', ownerFiles: ['b.js'], status: 'doing' },
+        { id: 'P1', target: 'A', ownerFiles: ['a.js'], status: 'todo' },
+        { id: 'P2', target: 'B', ownerFiles: ['b.js'], status: 'todo' },
       ],
     }
     writeFileSync(statePathOf(r), JSON.stringify(newState), 'utf8')

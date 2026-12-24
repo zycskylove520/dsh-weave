@@ -213,9 +213,6 @@ export function clearSession(store, sessionId) {
   const sid = String(sessionId || '').trim()
   clearSessionSubscriptions(store, sessionId)
   store.streams.delete(sid)
-  // SSE 断连是连接生命周期事件，不是用户主动退订；
-  // 清除自动订阅标记，使会话重连/重新打开面板时 autoSubscribeOnce 能恢复订阅。
-  store.autoSubscribed?.delete(sid)
 }
 
 /** 设置 sessionId 的订阅集合（POST /subscriptions action='set'）。 */
@@ -223,28 +220,6 @@ export function setSessionSubscriptions(store, sessionId, projectRoots) {
   const sid = String(sessionId || '').trim()
   clearSessionSubscriptions(store, sid)
   for (const root of projectRoots || []) subscribeSession(store, sid, root)
-}
-
-/**
- * 会话首次打开面板时自动订阅宿主唯一已绑定根（每个 sid 仅一次，不覆盖用户主动退订）。
- * 多根并存时不自动订阅，避免把会话串到别的工程根、破坏会话隔离；此时应显式传 sessionId 或点 ⌖。
- * 解决 agent 调 ec_panel_bind(projectRoot) 未传 sessionId 时，面板仍显示
- * 「本会话尚未订阅工程根」的问题。
- * @param {object} store PanelStore
- * @param {string} sessionId 面板会话 id
- * @returns {boolean} 是否执行了自动订阅
- */
-export function autoSubscribeOnce(store, sessionId) {
-  const sid = String(sessionId || '').trim()
-  if (!sid || store?.projects?.size !== 1) return false
-  if (!store.autoSubscribed) store.autoSubscribed = new Set()
-  if (store.autoSubscribed.has(sid)) return false
-  store.autoSubscribed.add(sid)
-  let any = false
-  for (const root of store.projects.keys()) {
-    if (subscribeSession(store, sid, root)) any = true
-  }
-  return any
 }
 
 /**

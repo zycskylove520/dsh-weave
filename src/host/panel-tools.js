@@ -17,11 +17,14 @@ export function createPanelTools({ store, gate }) {
     description: '绑定工程根并把 <root>/.ec-state/state.json 快照装入宿主内存广播；不创建任何宿主文件，state.json 不存在返回 STATE_MISSING。绑定完成后须在关键节点主动调用 ec_panel_update 向织造面板发布展示信息。',
     parameters: {
       projectRoot: { type: 'string', required: true, description: ROOT_DESC },
-      sessionId: { type: 'string', description: '同时把当前会话订阅到该工程根（若已知会话 id 应传入；不传时面板首次打开会自动订阅已绑定根）' },
+      sessionId: { type: 'string', description: '同时把当前会话订阅到该工程根（缺省时自动取 DSH 工具执行上下文 exec.agent.session.id，仅订阅发起绑定的会话，不串给其他会话）' },
     },
     async execute(args, exec) {
       if (exec?.signal?.aborted) return { ok: false, error: { code: 'INVALID_INPUT', message: '工具执行已取消', details: { reason: 'aborted' } } }
-      return bindProject(store, gate, args.projectRoot, args.sessionId)
+      // DSH 工具执行上下文带 exec.agent.session.id（ToolExecutionInput.agent）；
+      // 未显式传 sessionId 时自动用发起绑定的会话 id 精准订阅，避免把唯一已绑定根串给其他会话。
+      const sid = args.sessionId || exec?.agent?.session?.id || undefined
+      return bindProject(store, gate, args.projectRoot, sid)
     },
   }
 

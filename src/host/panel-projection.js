@@ -148,21 +148,34 @@ function deriveNextRole(state) {
   return map[stage] ?? null
 }
 
-/** 从 state.plan 派生形态 B 判定（视图层简化，权威值以 ec_stage(next-role) 为准）。 */
+/**
+ * 从 state.plan 派生形态 B 判定（与 rules.js parallelUnits 三道门对齐）。
+ * 只统计 status='todo' 的单元；active(todo/doing) 每个 ownerFiles 须非空且互不重叠；
+ * 数量 ≥2 才并行。权威值仍以 ec_stage(next-role) 为准（收益门阈值 Config 可覆盖）。
+ */
 function deriveMode(state) {
-  const units = state?.plan || []
-  if (units.length < 2) return 'A'
+  const plan = state?.plan || []
+  const candidates = plan.filter((u) => u?.status === 'todo')
+  const active = plan.filter((u) => u?.status === 'todo' || u?.status === 'doing')
+  if (candidates.length < 2) return 'A'
+  if (active.some((u) => !Array.isArray(u.ownerFiles) || u.ownerFiles.length === 0)) return 'A'
   const seen = new Set()
-  for (const u of units) {
+  const ids = new Set()
+  for (const u of active) {
+    if (ids.has(u.id)) return 'A'
+    ids.add(u.id)
     for (const f of u.ownerFiles || []) {
-      if (seen.has(f)) return 'A'
-      seen.add(f)
+      const key = String(f).replace(/\\/g, '/').toLowerCase().replace(/\/+$/, '')
+      if (seen.has(key)) return 'A'
+      seen.add(key)
     }
   }
-  return seen.size > 0 ? 'B' : 'A'
+  return 'B'
 }
 
 /** 形态 B 的并行单元 id 列表。 */
 function deriveParallelRoles(state) {
-  return deriveMode(state) === 'B' ? (state.plan || []).map((u) => u.id) : []
+  return deriveMode(state) === 'B'
+    ? (state.plan || []).filter((u) => u?.status === 'todo').map((u) => u.id)
+    : []
 }

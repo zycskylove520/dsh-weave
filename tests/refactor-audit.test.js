@@ -125,8 +125,8 @@ describe('Timeline 协同 · 织物模式主动维护共享任务树', () => {
 })
 
 describe('面板订阅 · SSE 断连后自动恢复', () => {
-  test('clearSession 断开 SSE 后，同一会话再次访问面板应重新自动订阅唯一已绑定根', async () => {
-    const { bindProject, createPanelStore, autoSubscribeOnce, clearSession, unsubscribeRoot } = await import('../src/host/panel-store.js')
+  test('clearSession 断开 SSE 后，客户端 action:set 用内存订阅意图重建，且不牵连其他会话', async () => {
+    const { bindProject, createPanelStore, clearSession, setSessionSubscriptions } = await import('../src/host/panel-store.js')
     const { default: EcGate, initialState } = await import('../src/host/gate-service.js')
     const { backendWriteFile } = await import('../src/host/fs-backend.js')
     const root = freshRoot('reconnect')
@@ -134,14 +134,37 @@ describe('面板订阅 · SSE 断连后自动恢复', () => {
     await backendWriteFile(root, `${root}\\.ec-state\\state.json`, JSON.stringify(initialState(root)))
     const store = createPanelStore()
     assert.equal((await bindProject(store, gate, root)).ok, true)
-    assert.equal(autoSubscribeOnce(store, 's1'), true)
+    setSessionSubscriptions(store, 's1', [root])
     clearSession(store, 's1')
     assert.equal(store.subscriptions.has('s1'), false)
-    assert.equal(autoSubscribeOnce(store, 's1'), true, 'SSE 断连不是用户主动退订，重连应恢复自动订阅')
+    setSessionSubscriptions(store, 's1', [root])
     assert.ok(store.subscriptions.get('s1').has(root))
-    // 用户主动点 ⌖ 退订后，不得被自动重新订阅
-    unsubscribeRoot(store, 's1', root)
-    assert.equal(autoSubscribeOnce(store, 's1'), false)
+    assert.equal(store.subscriptions.has('other-sid'), false, '其他会话依然隔离')
     cleanRoot(root)
+  })
+})
+
+describe('面板并行判定 · 与权威三道门对齐', () => {
+  test('全 done 或含空 ownerFiles 时不得显示研发并行分叉', async () => {
+    const { cardOf } = await import('../src/host/panel-projection.js')
+    const { createPanelStore } = await import('../src/host/panel-store.js')
+    const store = createPanelStore()
+    const state = {
+      stage: 'coding', gates: { G1: { passed: true }, G2: { passed: true }, G3: { passed: false } },
+      artifacts: { prd: 'PRD.md', adr: 'ADR.md', contract: 'CONTRACT.md' },
+      plan: [
+        { id: 'P1', status: 'done', ownerFiles: ['a.js'] },
+        { id: 'P2', status: 'done', ownerFiles: ['b.js'] },
+        { id: 'P3', status: 'done', ownerFiles: [] },
+      ],
+    }
+    store.projects.set('D:\\X', { state, display: {}, subscribers: new Set() })
+    const card = cardOf(store, 'D:\\X')
+    assert.equal(card.mode, 'A', '全 done 不并行')
+    assert.deepEqual(card.parallelRoles, [])
+    state.plan[0].status = 'todo'
+    state.plan[1].status = 'todo'
+    assert.equal(cardOf(store, 'D:\\X').mode, 'B', '两个文件不重叠的 todo 单元应并行')
+    assert.deepEqual(cardOf(store, 'D:\\X').parallelRoles, ['P1', 'P2'], '空 ownerFiles 的 P3 不得进入并行列表')
   })
 })
