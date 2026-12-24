@@ -6,7 +6,7 @@
 
 ## 1. 目标
 
-把 `engineering-craft` 通用 skill 的工程纪律落地为 DSH 特化插件，让主 agent 能始终与用户对话、不被工程执行阻塞，同时保证门、证据、记忆与收尾可审计。
+把 [一语织物（Weave）通用 skill](https://github.com/zycskylove520/weave) 的工程纪律落地为 DSH 特化插件，让主 agent 能始终与用户对话、不被工程执行阻塞，同时保证门、证据、记忆与收尾可审计。
 
 ## 2. 用户故事
 

@@ -4,9 +4,9 @@
 
 > **一语织物（Weave）** —— 吩咐一声，八岗分工织成交付。
 
-**本插件来自另一个项目：[engineering-craft 通用 skill](https://github.com/zycskylove520/engineering-craft)。** 那个项目是纯 Markdown、不绑定任何 agent 软件的代码工程规范；**如果你不用 DSH，或想要不依赖 DSH 的版本，请直接使用它**。本仓库是它针对 DeepSeek Harness 的特化实现——把工程纪律做成 DSH 里可调用的工具、面板与多 agent 流水线。
+**本插件来自另一个项目：[一语织物（Weave）通用 skill](https://github.com/zycskylove520/weave)。** 那个项目是纯 Markdown、不绑定任何 agent 软件的代码工程规范；**如果你不用 DSH，或想要不依赖 DSH 的版本，请直接使用它**。本仓库是它针对 DeepSeek Harness 的特化实现——把工程纪律做成 DSH 里可调用的工具、面板与多 agent 流水线。
 
-把 engineering-craft 的工程纪律搬进 DeepSeek Harness：固定两层八角色、主控代行拍板并落盘依据、阶段门、交接物落盘、工程记忆与收尾门合规硬判定。
+把一语织物（Weave）的工程纪律搬进 DeepSeek Harness：固定两层八角色、主控代行拍板并落盘依据、阶段门、交接物落盘、工程记忆与收尾门合规硬判定。
 
 > DSH 专用插件。只依赖 DSH 自带的 `@deepseek-ai/*` 系统插件，不依赖任何市场第三方插件。
 

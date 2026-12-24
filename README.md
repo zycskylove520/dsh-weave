@@ -4,9 +4,9 @@ English | [中文](README_CN.md)
 
 > **Weave（一语织物）** — speak once, eight roles weave the delivery.
 
-**This plugin originates from another project: [engineering-craft generic skill](https://github.com/zycskylove520/engineering-craft).** That project is pure Markdown, independent of any agent runtime; **if you do not use DSH or want a runtime-agnostic version, use it instead**. This repository is the DeepSeek Harness specialization: engineering discipline exposed as callable tools, a panel, and a multi-agent pipeline.
+**This plugin originates from another project: [Weave generic skill](https://github.com/zycskylove520/weave).** That project is pure Markdown, independent of any agent runtime; **if you do not use DSH or want a runtime-agnostic version, use it instead**. This repository is the DeepSeek Harness specialization: engineering discipline exposed as callable tools, a panel, and a multi-agent pipeline.
 
-Brings engineering-craft discipline into DeepSeek Harness: fixed two-tier eight-role model, controller-held gate decisions with recorded basis, stage gates, structured handoff artifacts, project memory, and binary close-of-task gate compliance.
+Brings Weave discipline into DeepSeek Harness: fixed two-tier eight-role model, controller-held gate decisions with recorded basis, stage gates, structured handoff artifacts, project memory, and binary close-of-task gate compliance.
 
 > DSH-specific plugin. Depends only on built-in `@deepseek-ai/*` system packages, no marketplace third-party plugins.
 
