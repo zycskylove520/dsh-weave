@@ -139,9 +139,9 @@ window.__ModuleLoader__.load({
     }
 
     // 语义色 token：优先宿主 alias 主题色，缺时用 color-mix 混出玻璃质感，跟着主题走。
-    const ACCENT = 'var(--dsw-alias-fg-accent, var(--dsw-alias-text-accent, #7aa2f7))'
-    const TRACK = 'var(--dsw-alias-border-subtle, rgba(136,136,136,.35))'
-    const CYAN = 'var(--dsw-alias-fg-accent, #4dd0e1)'
+    const ACCENT = 'var(--dsw-alias-brand-primary, var(--dsw-alias-brand-primary, #2563eb))'
+    const TRACK = 'var(--dsw-alias-border-l1, rgba(136,136,136,.35))'
+    const CYAN = 'var(--dsw-alias-brand-primary, #0891b2)'
 
     // 一次性注入 keyframes（内联 style 写不了动画；用唯一 id 防重复）。
     // 无 document 的环境（测试/SSR）安全跳过。
@@ -505,23 +505,23 @@ window.__ModuleLoader__.load({
     // 全部配色走 --dsw-alias-* theme token（fallback 仅为 token 缺失时的中性色），跟随主题。
     const panelStyle = {
       padding: '18px 20px',
-      color: 'var(--dsw-alias-fg-default, #e6e6e6)',
-      background: 'var(--dsw-alias-bg-surface, transparent)',
+      color: 'var(--dsw-alias-label-primary, inherit)',
+      background: 'var(--dsw-alias-bg-layer-1, transparent)',
       fontFamily: 'var(--dsw-alias-font-sans, inherit)',
       fontSize: '13px', lineHeight: 1.5,
     }
     const cardStyle = {
       position: 'relative', overflow: 'hidden',
       padding: '18px 20px',
-      border: '1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.1))',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.28))',
       borderRadius: '16px',
       // 大卡打底也用半透明层，让下层分区卡更贴合 dsh-context 的层叠质感
       background:
         `radial-gradient(circle at 6% 0%, color-mix(in srgb, ${ACCENT} 10%, transparent), transparent 46%),`
         + `radial-gradient(circle at 100% 100%, color-mix(in srgb, ${CYAN} 8%, transparent), transparent 42%),`
-        + 'var(--dsw-alias-bg-layer-1, rgba(0,0,0,.28))',
-      color: 'var(--dsw-alias-fg-default, inherit)',
-      boxShadow: `0 8px 30px rgba(0,0,0,.2), inset 0 1px 0 var(--dsw-alias-border-subtle, rgba(255,255,255,.06))`,
+        + 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.10))',
+      color: 'var(--dsw-alias-label-primary, inherit)',
+      boxShadow: `0 8px 30px rgba(127,127,127,.08), inset 0 1px 0 var(--dsw-alias-border-l1, rgba(127,127,127,.16))`,
       fontFamily: 'var(--dsw-alias-font-sans, inherit)',
     }
     const headStyle = {
@@ -541,18 +541,18 @@ window.__ModuleLoader__.load({
     }
     const iconBtnStyle = {
       width: '28px', height: '28px', padding: 0,
-      border: '1px solid var(--dsw-alias-border-subtle, #8884)',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
       borderRadius: '8px', background: 'transparent',
-      color: 'var(--dsw-alias-fg-muted, var(--dsw-alias-fg-default, inherit))',
+      color: 'var(--dsw-alias-label-secondary, var(--dsw-alias-label-primary, inherit))',
       fontSize: '15px', cursor: 'pointer', transition: 'transform .15s, opacity .15s',
     }
     const heroStyle = {
       display: 'flex', gap: '10px', marginBottom: '4px',
       padding: '14px 16px', borderRadius: '12px',
       // 更亮一层的玻璃卡（layer-2），浮在大卡之上
-      background: 'var(--dsw-alias-bg-layer-2, rgba(0,0,0,.42))',
-      border: '1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.1))',
-      boxShadow: '0 3px 14px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.04)',
+      background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.16))',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.28))',
+      boxShadow: '0 3px 14px rgba(127,127,127,.08), inset 0 1px 0 rgba(127,127,127,.12)',
     }
     const heroCellStyle = { flex: 1, minWidth: 0 }
     const heroLabelStyle = {
@@ -571,7 +571,7 @@ window.__ModuleLoader__.load({
     const stageBadgeStyle = {
       display: 'inline-block', padding: '5px 13px', borderRadius: '999px',
       background: `linear-gradient(120deg, color-mix(in srgb, ${ACCENT} 22%, transparent), color-mix(in srgb, ${CYAN} 14%, transparent))`,
-      color: 'var(--dsw-alias-fg-default, #e6e6e6)',
+      color: 'var(--dsw-alias-label-primary, inherit)',
       border: `1px solid color-mix(in srgb, ${ACCENT} 40%, transparent)`,
       fontSize: '14px', fontWeight: 700, letterSpacing: '.2px',
       boxShadow: `inset 0 1px 0 color-mix(in srgb, ${ACCENT} 20%, transparent)`,
@@ -581,9 +581,9 @@ window.__ModuleLoader__.load({
     // 分区小卡：半透明分层底色（dsh-context 的 layer-1/2 打法），深色下即一层层黑色玻璃卡
     const sectionStyle = {
       marginTop: '12px', padding: '12px 14px', borderRadius: '12px',
-      background: 'var(--dsw-alias-bg-layer-1, rgba(0,0,0,.32))',
-      border: '1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.08))',
-      boxShadow: 'inset 0 1px 0 var(--dsw-alias-border-subtle, rgba(255,255,255,.05)), 0 2px 10px rgba(0,0,0,.12)',
+        background: 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.12))',
+        border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
+        boxShadow: 'inset 0 1px 0 var(--dsw-alias-border-l1, rgba(127,127,127,.12)), 0 2px 10px rgba(127,127,127,.06)',
     }
     const sectionTitleStyle = {
       fontSize: '11px', opacity: .6, textTransform: 'uppercase',
@@ -600,7 +600,7 @@ window.__ModuleLoader__.load({
     const gateOffStyle = {
       padding: '5px 12px', borderRadius: '999px', fontSize: '12px',
       background: 'transparent', opacity: .65,
-      border: '1px solid var(--dsw-alias-border-subtle, #8884)',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
     }
     const stepRowStyle = { display: 'flex', alignItems: 'flex-start', width: '100%' }
     const stepItemStyle = {
@@ -630,7 +630,7 @@ window.__ModuleLoader__.load({
     const stepPendingStyle = {
       ...stepDotBase,
       background: 'transparent', opacity: .5,
-      border: '1px solid var(--dsw-alias-border-subtle, #8884)',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
     }
     const stepLabelBase = { fontSize: '11px', whiteSpace: 'nowrap', opacity: .6 }
     const stepLabelActive = { ...stepLabelBase, fontWeight: 700, opacity: 1, color: ACCENT }
@@ -668,9 +668,9 @@ window.__ModuleLoader__.load({
     const artifactGridStyle = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }
     const artifactGroupStyle = {
       padding: '9px 11px', borderRadius: '10px',
-      background: 'var(--dsw-alias-bg-layer-2, rgba(0,0,0,.3))',
-      border: '1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.08))',
-      boxShadow: 'inset 0 1px 0 rgba(255,255,255,.04)',
+      background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.10))',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
+      boxShadow: 'inset 0 1px 0 rgba(127,127,127,.12)',
     }
     const artifactGroupHeadStyle = {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -689,11 +689,11 @@ window.__ModuleLoader__.load({
       padding: '3px 8px', borderRadius: '6px', fontSize: '10px',
       fontFamily: 'var(--dsw-alias-font-mono, monospace)',
       background: 'transparent', opacity: .75,
-      border: '1px dashed var(--dsw-alias-border-subtle, #8884)',
+      border: '1px dashed var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
     }
     const planItemStyle = {
       display: 'flex', alignItems: 'center', gap: '8px',
-      padding: '6px 0', borderBottom: '1px solid var(--dsw-alias-border-subtle, #8883)',
+      padding: '6px 0', borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
     }
     const mutedStyle = { opacity: .55 }
     const confirmTitleStyle = { fontSize: '15px', fontWeight: 700, marginBottom: '14px' }
@@ -703,15 +703,15 @@ window.__ModuleLoader__.load({
     }
     const confirmApproveStyle = {
       ...confirmBtnBase,
-      background: 'var(--dsw-alias-bg-accent, rgba(127,127,127,.2))',
-      color: 'var(--dsw-alias-fg-accent, inherit)',
-      border: '1px solid var(--dsw-alias-bg-accent, transparent)',
+      background: `color-mix(in srgb, ${ACCENT} 18%, transparent)`,
+      color: ACCENT,
+      border: `1px solid color-mix(in srgb, ${ACCENT} 45%, transparent)`,
     }
     const confirmRejectStyle = {
       ...confirmBtnBase,
       background: 'transparent',
-      color: 'var(--dsw-alias-fg-default, inherit)',
-      border: '1px solid var(--dsw-alias-border-subtle, #8884)',
+      color: 'var(--dsw-alias-label-primary, inherit)',
+      border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
     }
 
     /**
@@ -750,7 +750,7 @@ window.__ModuleLoader__.load({
       const decisions = Array.isArray(state.recordedDecisions) ? state.recordedDecisions
         : (Array.isArray(card?.recordedDecisions) ? card.recordedDecisions : [])
       const basisLines = decisions.length
-        ? h('div', { style: { marginTop: '8px', fontSize: '12px', color: 'var(--dsw-alias-text-muted, #888)' } },
+        ? h('div', { style: { marginTop: '8px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary, #888)' } },
           decisions.map((d) => h('div', { key: d.gate }, `${d.gate}：${d.basis}`)))
         : null
 
@@ -838,7 +838,7 @@ window.__ModuleLoader__.load({
           h('div', { style: heroCellStyle },
             h('div', { style: heroLabelStyle }, t('panel.nextRole')),
             h('div', { style: nextRoleTextStyle }, nextLabel),
-            h('div', { style: { marginTop: '4px', fontSize: '12px', color: 'var(--dsw-alias-text-muted, #888)' } },
+            h('div', { style: { marginTop: '4px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary, #888)' } },
               `${ROLE_TIERS.map((k) => t(`roles.${k}`)).join(' → ')} · ${t('panel.authority')}：${state.gateAuthority ?? 'controller'} · ${t('panel.memoryUpdated')}：${state.memoryUpdatedByController ? '✓' : '○'}`),
             blocked ? h('div', { style: blockedStyle }, `${t('panel.blockedBy')}：${blocked}`) : null,
           ),
@@ -881,7 +881,7 @@ window.__ModuleLoader__.load({
         const detail = !sid ? `sessionId=${t('panel.none')}`
           : (typeof EventSource === 'undefined' ? `EventSource=${t('panel.none')}` : null)
         return h('div', { style: panelStyle }, h('p', {
-          style: { color: 'var(--dsw-alias-fg-danger, #f7768e)' },
+          style: { color: 'var(--dsw-alias-state-error-primary, #dc2626)' },
         }, detail ? `${t('panel.readFailed')}：${detail}` : `${t('panel.title')}：${t('panel.loading')}`))
       }
 
@@ -921,7 +921,7 @@ window.__ModuleLoader__.load({
               placeholder: t('panel.subscribePlaceholder'),
               style: {
                 flex: 1, minWidth: '180px', padding: '5px 8px', borderRadius: '6px',
-                border: '1px solid var(--dsw-alias-border-subtle, #8884)',
+                border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.34))',
                 background: 'transparent', color: 'inherit', fontSize: '12px',
               },
             }),
@@ -949,7 +949,7 @@ window.__ModuleLoader__.load({
             )),
           ) : null,
         ) : null,
-        view.error ? h('div', { style: { ...sectionStyle, marginTop: 0, color: 'var(--dsw-alias-fg-danger, #f7768e)' } },
+        view.error ? h('div', { style: { ...sectionStyle, marginTop: 0, color: 'var(--dsw-alias-state-error-primary, #dc2626)' } },
           `${t('panel.readFailed')}：${view.error}`) : null,
         view.loading && !cards.length && !view.error
           ? h('p', null, `${t('panel.title')}：${t('panel.loading')}`)
@@ -1000,14 +1000,14 @@ window.__ModuleLoader__.load({
       if (!pending || pending.by !== 'user') return null
       const isGoNoGo = pending.gate === 'go-no-go'
       const title = isGoNoGo ? t('confirm.goNoGo') : `${t('confirm.title')}：${pending.gate}`
-      return h('div', { style: { ...cardStyle, borderColor: 'var(--dsw-alias-bg-accent, #888)' } },
+      return h('div', { style: { ...cardStyle, borderColor: 'var(--dsw-alias-brand-primary, #888)' } },
         h('div', { style: headStyle },
           h('div', { style: confirmTitleStyle },
-            h('span', { style: { ...iconDotStyle, background: 'var(--dsw-alias-bg-accent, rgba(127,127,127,.2))' } }, isGoNoGo ? '🚀' : '✋'),
+            h('span', { style: { ...iconDotStyle, background: 'var(--dsw-alias-brand-primary, rgba(127,127,127,.2))' } }, isGoNoGo ? '🚀' : '✋'),
             ' ', title,
           ),
         ),
-        actionError ? h('div', { style: { color: 'var(--dsw-alias-fg-danger, #f7768e)', marginBottom: '8px' } }, actionError) : null,
+        actionError ? h('div', { style: { color: 'var(--dsw-alias-state-error-primary, #dc2626)', marginBottom: '8px' } }, actionError) : null,
         h('div', { style: { display: 'flex', gap: '10px', marginTop: '6px' } },
           h('button', {
             style: { ...confirmApproveStyle, opacity: busy ? .5 : 1 },
