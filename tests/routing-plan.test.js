@@ -35,7 +35,7 @@ describe('需求1：织物模式首轮入口（零口令）', () => {
     const root = freshRoot()
     const prompt = weavePromptOf(root)
     assert.ok(/目录是空的.*产品岗主导需求澄清/.test(prompt), `缺"空目录交产品岗澄清"分支：${prompt}`)
-    assert.ok(/已有 `\.project_memory\/`.*不再弹项目根确认框/.test(prompt), `缺"已有记忆库免确认"分支：${prompt}`)
+    assert.ok(/若已有 `\.project_memory\/INDEX\.md`.*不再弹项目根确认框/.test(prompt), `缺"已有记忆库免确认"分支：${prompt}`)
   })
   test('未绑定工程根：注入织物模式首轮入口与两层八角色，零已绑定阶段数字', async () => {
     const prompt = weavePromptOf(null)

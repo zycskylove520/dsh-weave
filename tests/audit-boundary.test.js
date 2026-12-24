@@ -211,7 +211,7 @@ describe('审查回归 · 文本规则自洽', () => {
     assert.ok(prompt.includes('需求澄清闭环（硬，产品岗主导、可多轮）'))
     assert.ok(prompt.includes('问题数量、内容、措辞与轮次均由产品岗决定'))
     assert.ok(prompt.includes('不得预先写死功能范围、交互细节或替产品岗定义需求'))
-    assert.ok(prompt.includes('若已有 `.project_memory/`'))
+    assert.ok(prompt.includes('若已有 `.project_memory/INDEX.md`'))
     assert.ok(prompt.includes('不再弹项目根确认框'))
     assert.ok(prompt.includes('不保留单线程回退'))
     assert.ok(prompt.includes('ec_stage(mode="go-no-go"'))

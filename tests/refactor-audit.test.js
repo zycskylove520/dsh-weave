@@ -122,6 +122,17 @@ describe('唯一进度视图 · 不兼容外部任务树插件', () => {
   })
 })
 
+describe('适用范围 · 非代码消息不触发工程入口', () => {
+  test('prompt 明确问候/闲聊等非代码任务普通回复，且 existence check 指定单一工具', () => {
+    const prompt = readFileSync('src/host/prompt-section.js', 'utf8')
+    assert.ok(prompt.includes('【适用范围（硬）】'))
+    assert.ok(prompt.includes('纯问候、闲聊、查资料、解释概念'))
+    assert.ok(prompt.includes('不检查目录、不弹项目根确认框、不调用 ec_* 工具'))
+    assert.ok(prompt.includes('`glob` 工具检查 `<候选根>/.project_memory/INDEX.md`'))
+    assert.ok(prompt.includes('用户点选「取消」时直接结束本轮'))
+  })
+})
+
 describe('面板订阅 · SSE 断连后自动恢复', () => {
   test('clearSession 断开 SSE 后，客户端 action:set 用内存订阅意图重建，且不牵连其他会话', async () => {
     const { bindProject, createPanelStore, clearSession, setSessionSubscriptions } = await import('../src/host/panel-store.js')
