@@ -3,6 +3,12 @@
  */
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const freshRoot = (tag) => mkdtempSync(join(tmpdir(), `weave-audit-${tag}-`))
+const cleanRoot = (root) => rmSync(root, { recursive: true, force: true })
 const gate = await import('../src/host/gate-service.js')
 const prompt = await import('../src/host/prompt-section.js')
 
@@ -82,7 +88,7 @@ describe('审查回归 · 中危一致性与并发', () => {
   test('M3：Config requireEvidence/requireUserConfirm 在 confirmGate 与 checkGate 一致', async () => {
     const { default: EcGate } = await import('../src/host/gate-service.js')
     const { checkGate } = await import('../src/host/rules.js')
-    const root = 'D:\\audit-m3'
+    const root = freshRoot('m3')
     const g = new EcGate({ gates: { G1: { requireEvidence: true, requireUserConfirm: true } } })
     g.gates.G1.requiredArtifacts = []
     const r = await g.confirmGate(root, 'G1', { decisionBasis: 'PRD §1' })
@@ -94,6 +100,7 @@ describe('审查回归 · 中危一致性与并发', () => {
     const r3 = await g.confirmGate(root, 'G1', { userConfirmed: true, evidence: 'cmd: ok' })
     assert.equal(r3.ok, true)
     assert.equal(checkGate('G1', r3.value, g.gates.G1).ok, true)
+    cleanRoot(root)
   })
 
   test('M4：/ec --root 不解析引号内正文中的 --root', async () => {
@@ -109,7 +116,7 @@ describe('审查回归 · 中危一致性与并发', () => {
     const { bindProject, createPanelStore } = await import('../src/host/panel-store.js')
     const { default: EcGate, initialState } = await import('../src/host/gate-service.js')
     const { backendWriteFile } = await import('../src/host/fs-backend.js')
-    const root = 'D:\\audit-bind-concurrent'
+    const root = freshRoot('bind')
     const gate = new EcGate()
     await backendWriteFile(root, `${root}\\.ec-state\\state.json`, JSON.stringify(initialState(root)))
     const store = createPanelStore()
@@ -121,6 +128,7 @@ describe('审查回归 · 中危一致性与并发', () => {
     assert.equal(results[1].ok, true)
     assert.ok(store.projects.get(root).subscribers.has('s1'))
     assert.ok(store.projects.get(root).subscribers.has('s2'))
+    cleanRoot(root)
   })
 
   test('M5：远端 backendAppendFile 走原子 >>，无读-改-写竞态', async () => {
@@ -144,7 +152,7 @@ describe('审查回归 · 中危一致性与并发', () => {
     const { createEcTools } = await import('../src/host/tools.js')
     const { createPanelStore } = await import('../src/host/panel-store.js')
     const { default: EcGate } = await import('../src/host/gate-service.js')
-    const root = 'D:\\audit-init-concurrent'
+    const root = freshRoot('init')
     const tools = createEcTools({ store: createPanelStore(), gate: new EcGate() })
     const stage = tools.find((t) => t.name === 'ec_stage')
     const results = await Promise.all([
@@ -153,6 +161,7 @@ describe('审查回归 · 中危一致性与并发', () => {
     ])
     assert.equal(results.filter((r) => r.ok).length, 1)
     assert.equal(results.filter((r) => !r.ok && r.error.code === 'STATE_EXISTS').length, 1)
+    cleanRoot(root)
   })
 })
 

@@ -35,6 +35,7 @@ describe('织物模式唯一入口 · 零兼容拓扑', () => {
     assert.match(patch, /order:\s*2\b/)
     assert.match(patch, /id:\s*weave-engine/)
     assert.match(patch, /@local\/dsh-weave\/preset/)
+    assert.match(patch, /maxDepth:\s*2/, 'tool-subagent 须限制子代理嵌套深度为 2')
     // standard.patch.yml（DSH 0.4.0-alpha.1，app.asar 内）实测基线插件行集合
     const stdNames = [
       '@deepseek-ai/dsh-persona', '@deepseek-ai/dsh-progress-updates', '@deepseek-ai/dsh-agent-instructions',
@@ -50,10 +51,10 @@ describe('织物模式唯一入口 · 零兼容拓扑', () => {
     for (const name of stdNames) assert.ok(patch.includes(name), `preset-weave 缺 standard 基线行 ${name}`)
   })
 
-  test('AC-08/package.json：新增 ./preset 导出，删 compatibility，最低 DSH >=0.4.0-alpha.1', () => {
+  test('AC-08/package.json：新增 ./preset 导出，删 compatibility，最低 DSH >=0.3.0', () => {
     const pkg = JSON.parse(read('package.json'))
     assert.equal(pkg.exports['./preset'], './src/host/preset.js')
-    assert.match(pkg.engines.dsh, /0\.4\.0-alpha\.1/)
+    assert.match(pkg.engines.dsh, /0\.3\.0/)
     assert.equal(pkg.dsh.compatibility, undefined)
     assert.match(pkg.scripts.check, /src\/host\/preset\.js/)
   })

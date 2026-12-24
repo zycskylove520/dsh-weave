@@ -1,6 +1,6 @@
 ![Loom panel](preview.svg)
 
-**一语织物（Weave）**把 [Weave 通用 skill](https://github.com/zycskylove520/weave) 的方法论搬进 DeepSeek Harness：吩咐一声，八岗分工织成交付。固定**两层八角色**（前台 → 主控 + 六执行岗）、主控代行拍板并落盘依据、阶段门、交接物、工程记忆与收尾门合规硬判定。最低需要 DSH `>=0.4.0-alpha.1`、Node `>=22.19.0`（与 `package.json` `engines` 一致；不做旧版本兼容）；以「织物模式」Agent preset 为唯一入口，在 preset 作用域提供 6 个 `ec_*` 工具（4 核心 + 2 面板）、`/ec` 命令与 `systemPrompt.section`。
+**一语织物（Weave）**把 [Weave 通用 skill](https://github.com/zycskylove520/weave) 的方法论搬进 DeepSeek Harness：吩咐一声，八岗分工织成交付。固定**两层八角色**（前台 → 主控 + 六执行岗）、主控代行拍板并落盘依据、阶段门、交接物、工程记忆与收尾门合规硬判定。最低需要 DSH `>=0.3.0`、Node `>=22.19.0`（与 `package.json` `engines` 一致）；以「织物模式」Agent preset 为唯一入口，在 preset 作用域提供 6 个 `ec_*` 工具（4 核心 + 2 面板）、`/ec` 命令与 `systemPrompt.section`。
 
 ## 能做什么
 
@@ -20,4 +20,4 @@
 
 - 门是"工具层机械闸门 + 会话头纪律"，不是工具调用拦截器；agent 仍需遵守工具返回。
 - 状态唯一真相源是 `<projectRoot>/.ec-state/state.json`；宿主侧零 `.ec-state` 落盘，重启后绑定与订阅清空，由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。错误语义：`STATE_MISSING`（`ec_panel_bind` 缺 `state.json`，不创建文件）、`STATE_EXISTS`（`init-state` 已存在，不覆盖）、`HOST_CWD_WRITE_BLOCKED`（宿主 cwd/profile 路径硬拒）、`PANEL_NOT_BOUND`（内存未绑定，写口零写入；只读/纯计算口与 `init-state` 不受此限）。
-- 需要 DSH >=0.4.0-alpha.1（Node >=22.19.0），新建会话切换「织物模式」。
+- 需要 DSH >=0.3.0（Node >=22.19.0），新建会话切换「织物模式」。

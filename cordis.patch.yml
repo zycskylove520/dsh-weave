@@ -104,6 +104,7 @@
               toolName: subagent
               modelSelection: true
               modelDiscovery: true
+              maxDepth: 2
           - id: tool-subagent-fork
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
