@@ -14,10 +14,10 @@
 
 ## 怎么用
 
-先确认项目根；若 `<项目根>/.ec-state/state.json` 尚不存在，先调 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定；已存在返回 `STATE_EXISTS` 不覆盖），再用 `ec_panel_bind(projectRoot)` 绑定（或在面板点 `⌖` 订阅），之后所有 `ec_*` 工具显式传该 `projectRoot`。`/ec status` 查看当前状态；`/ec next` 查下一执行岗；`/ec compliance` 做收尾门合规判定；`/ec memory-updated` 登记主控记忆已更新。会话头「织造面板」打开完整面板。
+首轮由前台用 `ask_user_question` 弹窗选项确认项目根；确认后若 `<项目根>/.ec-state/state.json` 尚不存在，先调 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定；已存在返回 `STATE_EXISTS` 不覆盖），再用 `ec_panel_bind(projectRoot)` 绑定（或在面板点 `⌖` 订阅），之后所有 `ec_*` 工具显式传该 `projectRoot`。`/ec status` 查看当前状态；`/ec next` 查下一执行岗；`/ec compliance` 做收尾门合规判定；`/ec memory-updated` 登记主控记忆已更新。会话头「织造面板」打开完整面板。
 
 ## 说明
 
 - 门是"工具层机械闸门 + 会话头纪律"，不是工具调用拦截器；agent 仍需遵守工具返回。
-- 状态唯一真相源是 `<projectRoot>/.ec-state/state.json`；宿主侧零 `.ec-state` 落盘，重启后绑定与订阅清空，由 `PANEL_NOT_BOUND` 重绑定红线兜底。错误语义：`STATE_MISSING`（`ec_panel_bind` 缺 `state.json`，不创建文件）、`STATE_EXISTS`（`init-state` 已存在，不覆盖）、`HOST_CWD_WRITE_BLOCKED`（宿主 cwd/profile 路径硬拒）、`PANEL_NOT_BOUND`（内存未绑定，写口零写入；只读/纯计算口与 `init-state` 不受此限）。
+- 状态唯一真相源是 `<projectRoot>/.ec-state/state.json`；宿主侧零 `.ec-state` 落盘，重启后绑定与订阅清空，由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。错误语义：`STATE_MISSING`（`ec_panel_bind` 缺 `state.json`，不创建文件）、`STATE_EXISTS`（`init-state` 已存在，不覆盖）、`HOST_CWD_WRITE_BLOCKED`（宿主 cwd/profile 路径硬拒）、`PANEL_NOT_BOUND`（内存未绑定，写口零写入；只读/纯计算口与 `init-state` 不受此限）。
 - 需要 DSH >=0.4.0-alpha.1（Node >=22.19.0），新建会话切换「织物模式」。

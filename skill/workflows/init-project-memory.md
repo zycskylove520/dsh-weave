@@ -4,7 +4,7 @@
 
 ## 前置红线（与 `SKILL.md` §五 常驻版一致）
 
-1. 项目根未确认前**不得写任何文件**；确认后按「`ec_panel_bind` → `STATE_MISSING` 则 `ec_stage(mode="init-state", projectRoot)` → 再 `ec_panel_bind`（或面板 `⌖` 订阅）」顺序解除死锁再执行写口，否则 `PANEL_NOT_BOUND`；`HOST_CWD_WRITE_BLOCKED` 拦宿主 cwd/profile，`STATE_EXISTS` 表示 `init-state` 目标已存在且不覆盖；所有写入路径必须落在已确认项目根内、不越界，宿主侧零 `.ec-state` 落盘，写成功由双 hook 微任务异步 + `callId`/digest 去重广播经 SSE 刷新面板。
+1. 项目根未确认前**不得写任何文件**；确认后按「`ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）」顺序解除死锁再执行写口，否则 `PANEL_NOT_BOUND`；`HOST_CWD_WRITE_BLOCKED` 拦宿主 cwd/profile，`STATE_EXISTS` 表示 `init-state` 目标已存在且不覆盖，`STATE_MISSING` 仅作误先 bind 的兜底错误语义；所有写入路径必须落在已确认项目根内、不越界，宿主侧零 `.ec-state` 落盘，写成功由双 hook 微任务异步 + `callId`/digest 去重广播经 SSE 刷新面板。
 2. 记忆目录默认 `<项目根>/.project_memory/`，所有权标记为空文件 `.weave`；**新建目录后第一步就写它**。目录存在但无标记（名冲突）绝不写入，改用 `.project_memory_engineer/` 并同样打标记。
 
 ## 建库五步

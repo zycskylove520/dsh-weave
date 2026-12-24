@@ -32,7 +32,7 @@
 
 ### 1. 第一次用（空项目）
 
-在新建会话切到「织物模式」后，直接说你要做什么。**第一步它一定会先问你一句**是否在 `<当前会话所处目录>` 进行工程构建（默认候选取会话目录，不是 DSH 自己的 profile 目录）——这是**强制前置询问**，发生在任何目录状态判断之前，不可跳过；你确认或换路径后，若该根尚无 `<root>/.ec-state/state.json`，先 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再由 `ec_panel_bind` 绑定工程根（或在面板点 `⌖` 订阅），所有 `ec_*` 工具显式传这个已确认的 `projectRoot`，宿主侧零 `.ec-state` 落盘。**落定并绑定之后**才按目录实际状态分三种情况走（见下节）。
+在新建会话切到「织物模式」后，直接说你要做什么。**第一步它一定会用 `ask_user_question` 弹出选项框**让你确认是否在 `<候选项目根>` 进行工程构建（候选优先取你消息里提到的路径，否则取当前会话目录，绝不是 DSH 自己的 profile 目录）——这是**强制前置弹窗确认**，发生在任何目录状态判断之前，不可跳过；在需求里写出路径不算已确认。你点选确认后，若该根尚无 `<root>/.ec-state/state.json`，先 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再由 `ec_panel_bind` 绑定工程根（或在面板点 `⌖` 订阅），所有 `ec_*` 工具显式传这个已确认的 `projectRoot`，宿主侧零 `.ec-state` 落盘。**落定并绑定之后**才按目录实际状态分三种情况走（见下节）。
 
 ### 2. 融入已有项目
 
@@ -86,7 +86,7 @@
 
 **所有代码任务（含小改动/增量功能）一律严格走六执行岗流水线**，不得以"小功能、增量、直接改"为由跳过任何岗位。识别到用户提出**新需求**时，先调 `ec_stage(mode=new-task)` 归档旧状态并重置，再从 product 岗重新走完整流程；工程记忆与已确认项目根保持不变。
 
-**机械硬门与审计**：① 写口按顺序过 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND`：宿主内存无该 `projectRoot` 绑定时，写口（`ec_stage` 除 `init-state` 外写模式、`ec_artifact(create)`、`ec_memory` 写类、`ec_gate_metrics(record)`、`ec_panel_update`、`/action` 写分支）硬拒 `PANEL_NOT_BOUND`；`init-state` 仅过宿主 cwd 守卫用于无绑定先初始化；`compliance`、`ec_artifact(validate)`、`list`/`recall`/`audit` 等只读/纯计算口不写盘、不受绑定门阻塞。写口成功后由 `tools/post-execute`（主）+ `tools/result`（兜底）经微任务异步重读项目 `state.json`、按 `callId` + digest 双重幂等广播给 subscribers；重启后未绑定由「prompt 重绑定红线 + `PANEL_NOT_BOUND`」双重兜底。② G3 无条件要求 TDD 红灯（`ec_stage mode=tdd`）+ 验证证据（`ec_stage mode=verify`），否则 `TDD_RED_MISSING`/`VERIFY_MISSING` 拦住；③ 门放行须交接物齐全、`decisionBasis` 依据落盘；④ 收尾门合规二元判定（`ec_stage mode=compliance`）核验 GATE-LOG 覆盖、依据指针、拦住闭合与收尾三项；⑤ 记忆写者做审计提示与登记，不做机械拦截。会话头每轮注入反合理化红线（含"前台顺手做了算了""主控说拍板了"）。
+**机械硬门与审计**：① 写口按顺序过 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND`：宿主内存无该 `projectRoot` 绑定时，写口（`ec_stage` 除 `init-state` 外写模式、`ec_artifact(create)`、`ec_memory` 写类、`ec_gate_metrics(record)`、`ec_panel_update`、`/action` 写分支）硬拒 `PANEL_NOT_BOUND`；`init-state` 仅过宿主 cwd 守卫用于无绑定先初始化；`compliance`、`ec_artifact(validate)`、`list`/`recall`/`audit` 等只读/纯计算口不写盘、不受绑定门阻塞。写口成功后由 `tools/post-execute`（主）+ `tools/result`（兜底）经微任务异步重读项目 `state.json`、按 `callId` + digest 双重幂等广播给 subscribers；重启后未绑定由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。② G3 无条件要求 TDD 红灯（`ec_stage mode=tdd`）+ 验证证据（`ec_stage mode=verify`），否则 `TDD_RED_MISSING`/`VERIFY_MISSING` 拦住；③ 门放行须交接物齐全、`decisionBasis` 依据落盘；④ 收尾门合规二元判定（`ec_stage mode=compliance`）核验 GATE-LOG 覆盖、依据指针、拦住闭合与收尾三项；⑤ 记忆写者做审计提示与登记，不做机械拦截。会话头每轮注入反合理化红线（含"前台顺手做了算了""主控说拍板了"）。
 
 ## 已知限制
 
@@ -97,7 +97,7 @@
 
 ## 项目文档
 
-- `docs/CONTRACT.md`：接口契约总览（单一真相源为 `.project_memory/tmp/CONTRACT.md`：6 个工具、HTTP/SSE、内存投影、hook 广播、错误码与 Client 契约）
+- `docs/CONTRACT.md`：接口契约总览（6 个工具、HTTP/SSE、内存投影、hook 广播、错误码与 Client 契约；逐字段签名以源码为准）
 - `docs/ADR-PARALLEL.md`：研发岗条件并行设计
 - `docs/PRD.md`：需求基线与验收标准
 - `docs/DETAIL.md`：插件详情（设置页展示）
@@ -118,11 +118,11 @@ dsh-weave/
 ## 开发
 
 ```bash
-node --check <每个 js>          # 语法检查（package.json check 清单 18 文件，node >=22.19.0）
+npm run check                   # 语法检查（package.json check 清单，node >=22.19.0）
 node --test tests/*.test.js     # 单元测试（node:test，零外部依赖）
 ```
 
-0.2.10 验证基线（实测）：`node --check` 18/18、`node --test tests/*.test.js` 298/298（63 suites，0 fail，含 6 组 14 条边界矩阵与贪吃蛇 Web Demo 端到端编排），真实 Electron 宿主树 6 个 `ec_*` 工具全部注册，`ec_panel_bind` 绑定 T4 显示真实进度，宿主 cwd `.ec-state` 零落盘。
+以当前检出为准运行 `npm run check` 与 `npm test`（零外部依赖；6 个 `ec_*` 工具在 `weave` preset 作用域注册，宿主 cwd `.ec-state` 零落盘）；版本号与用例数见 `package.json` 与本次测试输出。
 
 ## 许可证
 

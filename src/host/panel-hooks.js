@@ -37,7 +37,9 @@ export function registerPanelHooks(ctx, { store, gate }) {
   const schedule = (exec, result) => {
     const root = watchedSuccess(exec, result)
     if (!root) return
-    const key = exec.callId ? `call:${exec.callId}` : `auto:${root}:${Date.now()}:${Math.random()}`
+    if (exec.signal?.aborted) return
+    // 无 callId 时以 root 合并进行中的刷新，避免 post-execute 与 tools/result 双 hook 并发触发重复广播。
+    const key = exec.callId ? `call:${exec.callId}` : `auto:${root}`
     if (store.callIds.has(key)) return
     const promise = Promise.resolve()
       .then(() => refreshFromProject(store, gate, root))

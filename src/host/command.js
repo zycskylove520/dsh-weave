@@ -8,15 +8,28 @@ import { memoryAction, LAYERS } from './memory.js'
 import { guardWrite, hostCwdGuard } from './panel-store.js'
 import { COMMAND_WRITE_SUBCOMMANDS, MEMORY_WRITE_ACTIONS } from './write-modes.js'
 
-const ROOT_FLAG_RE = /(?:^|\s)--root(?:=|\s+)([^\s]+)/
-
 /** 从命令行解析 --root <projectRoot>（不派生 cwd）。 */
-function parseRootFlag(line) {
+export function parseRootFlag(line) {
   const text = String(line ?? '')
-  const m = ROOT_FLAG_RE.exec(text)
-  if (!m) return { root: null, line: text }
-  const raw = m[1].replace(/^["']|["']$/g, '')
-  return { root: raw, line: text.replace(m[0], ' ') }
+  // 跳过引号内的正文参数（如 memory write architecture "正文含 --root A"），
+  // 避免正文中的 --root 把命令重定向到另一个已绑定工程根。
+  let inQuote = null
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (inQuote) {
+      if (ch === '\\' && i + 1 < text.length) { i += 1; continue }
+      if (ch === inQuote) inQuote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") { inQuote = ch; continue }
+    if (text.startsWith('--root', i) && (i === 0 || /\s/.test(text[i - 1]))) {
+      const m = /^(?:=|\s+)("[^"]*"|'[^']*'|[^\s]+)/.exec(text.slice(i + 6))
+      if (!m) continue
+      const raw = m[1].replace(/^["']|["']$/g, '')
+      return { root: raw, line: text.slice(0, i) + ' ' + text.slice(i + 6 + m[0].length) }
+    }
+  }
+  return { root: null, line: text }
 }
 
 /**

@@ -22,7 +22,7 @@
 | `STATE_MISSING` | `ec_panel_bind` / `POST /bind` 时 `<root>/.ec-state/state.json` 不存在；不创建文件、不装内存广播 |
 | `STATE_EXISTS` | `ec_stage(mode="init-state")` 时状态已存在；不覆盖、不写宿主文件 |
 
-**新工程死锁解除顺序**：`ec_panel_bind` → `STATE_MISSING` → `ec_stage(mode="init-state", projectRoot)` → 再 `ec_panel_bind`（装内存广播）。写口成功后由 `tools/post-execute`（主）+ `tools/result`（兜底）以 `Promise.resolve().then(...)` 微任务异步调度 `refreshFromProject`，`store.callIds`（`call:${exec.callId}`）去重 + `state.json` 摘要判等双重幂等广播给 subscribers；失败/只读/未绑定不触发，读失败只记有界内存告警。
+**新工程绑定顺序（前台执行）**：用户点选确认项目根 → 若缺 `state.json` 先 `ec_stage(mode="init-state", projectRoot)` 原子初始化（仅过 `HOST_CWD_WRITE_BLOCKED`，已存在返回 `STATE_EXISTS` 不覆盖）→ `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）装内存广播。`STATE_MISSING` 仅是误先 bind 时的兜底错误语义，不是规定步骤。写口成功后由 `tools/post-execute`（主）+ `tools/result`（兜底）以 `Promise.resolve().then(...)` 微任务异步调度 `refreshFromProject`，`store.callIds`（`call:${exec.callId}`）去重 + `state.json` 摘要判等双重幂等广播给 subscribers；失败/只读/未绑定不触发，读失败只记有界内存告警。
 
 ## 2. `/ec` 子命令
 
@@ -30,7 +30,7 @@
 
 ## 3. 会话头、内存投影与面板
 
-- `systemPrompt.section` 在每次 assemble 同步读内存绑定：未绑定只输出「重绑定红线」（零阶段/门数字），已绑定才注入阶段、未过门、下一执行岗、缺失交接物、两层八角色硬纪律、主控拍板依据、记忆写者审计、收尾合规判定与反合理化红线。
+- `systemPrompt.section` 在每次 assemble 同步读内存绑定：无论绑定与否都注入「织物模式首轮入口 + 两层八角色硬纪律 + 前台/后台边界 + 收尾合规判定 + 反合理化红线」；未绑定额外输出「宿主内存尚未绑定任何工程根」提示（零阶段/门数字），已绑定则注入阶段、未过门、下一执行岗、缺失交接物与主控拍板依据。
 - 面板按活跃 `sessionId` 订阅 `GET /api/weave/stream?session=<sid>`，首帧 `snapshot` 渲染该会话订阅的任务卡片列表（通常 1 张，可多张），后续 `state`（携带完整 `card` 派生字段）/`display`/`subscribed` 事件增量刷新；断线由浏览器 `EventSource` 自动携带 `Last-Event-ID` 按会话与订阅根作用域过滤补发或过期全量 `snapshot` 重同步，`onopen` 以 `action:'set'` 重建本会话内存订阅。面板不主动读 `state.json`、不定时轮询。
 - `⌖` 订阅/取消订阅工程根（`POST /api/weave/subscriptions`，可粘贴 `@别名:/...` 或选 `GET /workspace` 候选根提示）；`⟳` 仅作兜底强制重拉快照（`GET /snapshot?session=`）。
 - 默认 `gateAuthority='controller'` 时 `shell.overlay` 不弹人工确认卡（仅展示主控拍板状态）；`gateAuthority='user'` 时显示确认/退回卡。

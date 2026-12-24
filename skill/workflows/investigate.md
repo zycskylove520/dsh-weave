@@ -7,4 +7,4 @@
 5. **锁定根因**：剩下的假设用更直接的方式确认（读代码/复现路径/运行中观测）。
 6. **修复与验证**：转 `workflows/bugfix.md` 的修复步骤，或按 `core/evidence.md` 处理。
 7. **记录**：根因、排除过程、关键事实写入 `PROGRESS.md` 的 Key facts（见 `core/artifacts.md`），避免下次重复排查。
-8. **门合规硬判定 + 更新工程记忆（硬约束）**：`ec_stage(mode="compliance")` 二元判定全真；主控刷新工程记忆目录至最新并调 `ec_stage(mode="memory-updated")` 登记；可套用教训按 `core/memory.md` 写回职责目录。
+8. **更新工程记忆 + 门合规硬判定（硬约束）**：主控先刷新工程记忆目录至最新并调 `ec_stage(mode="memory-updated")` 登记（可套用教训按 `core/memory.md` 写回职责目录）；再调 `ec_stage(mode="compliance")` 二元判定全真。

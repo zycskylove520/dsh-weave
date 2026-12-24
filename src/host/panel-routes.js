@@ -2,7 +2,7 @@
  * panel-routes.js —— /api/weave HTTP/SSE 薄适配（CONTRACT §4/§5）。
  * 全部订阅与事件在内存；同源认证沿用 sameOriginOk/fenceReject；SSE 断连自动清理该 sid 全部订阅。
  */
-import { resolveAllowedRoot, statePathOf } from './gate-service.js'
+import { DOMAIN_CODES, resolveAllowedRoot, statePathOf } from './gate-service.js'
 import { metricsAction } from './metrics.js'
 import { backendExists } from './fs-backend.js'
 import {
@@ -27,7 +27,7 @@ const readBody = (req) => new Promise((resolve) => {
   req.on('data', (c) => {
     if (done) return
     bytes += c.length
-    if (bytes > MAX_BODY_BYTES) { chunks.length = 0; finish({ __tooLarge: true }); return }
+    if (bytes > MAX_BODY_BYTES) { chunks.length = 0; finish({ __tooLarge: true }); req.resume?.(); return }
     chunks.push(c)
   })
   req.on('end', () => {
@@ -46,10 +46,11 @@ const tooLargeResponse = (res) => sendJson(res, 413, {
   error: { code: 'INVALID_INPUT', message: `请求体超过 ${MAX_BODY_BYTES} 字节上限` },
 })
 
-/** 领域错误码 → HTTP 400。 */
-const errorStatus = (code) => (
-  ['INVALID_JSON', 'INVALID_INPUT', 'STATE_MISSING', 'PANEL_NOT_BOUND', 'HOST_CWD_WRITE_BLOCKED'].includes(code) ? 400 : 500
-)
+/** 领域错误码 → HTTP 400（输入/绑定类）或 409（状态/门/存储冲突类）；未知系统异常 → 500。 */
+const errorStatus = (code) => {
+  if (['INVALID_JSON', 'INVALID_INPUT', 'STATE_MISSING', 'PANEL_NOT_BOUND', 'HOST_CWD_WRITE_BLOCKED'].includes(code)) return 400
+  return DOMAIN_CODES.has(code) ? 409 : 500
+}
 
 /**
  * 注册 /api/weave prefix 路由。
@@ -306,6 +307,7 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
 
         return sendJson(res, 404, { ok: false, error: `unknown ${req.method} ${p}` })
       } catch (e) {
+        if (res.headersSent) return
         return sendJson(res, 500, { ok: false, error: String(e?.message ?? e) })
       }
     },

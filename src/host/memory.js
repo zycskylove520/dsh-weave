@@ -18,6 +18,7 @@ import {
   backendReadDir, backendMkdir, backendRm, backendFor,
   suspiciousLocalRootWarning,
 } from './fs-backend.js'
+import { parseRemoteRoot } from './remote-fs.js'
 
 /** 记忆根目录名与冲突降级目录名。 */
 export const MEMORY_DIR_NAME = '.project_memory'
@@ -562,7 +563,7 @@ async function memoryActionImpl(args) {
         let size = 0
         try {
           const b = backendFor(rootSafe)
-          if (b.remote) size = (await b.rf.readFile(safe)).length
+          if (b.remote) size = (await b.rf.readFile(parseRemoteRoot(safe)?.remotePath ?? safe)).length
           else size = statSync(safe).size
         } catch { /* 读不到不报超长 */ }
         if (size > OVERVIEW_WARN_BYTES) {

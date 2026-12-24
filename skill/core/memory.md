@@ -33,7 +33,7 @@
 ## 4. 主控唯一写者 + 每次任务完成后必更新
 
 - **主控是工程记忆目录唯一写者**：前台与六执行岗不写规范层；建库初始落盘由单一承接 agent 独占、主控核验（防并发冲突与格式漂移）。`ec_memory` 不做机械写者拦截，按审计提示与登记落实。
-- **绑定前置门**：`ec_memory` 的写类 `init`/`write`/`patch` 在宿主内存无该 `projectRoot` 绑定时返回 `PANEL_NOT_BOUND` 且零文件写入；先按「`ec_panel_bind` → `STATE_MISSING` 则 `ec_stage(mode="init-state", projectRoot)` → 再 `ec_panel_bind`」顺序绑定（或面板 `⌖` 订阅），宿主侧零 `.ec-state` 落盘；`query`/`recall`/`audit` 只读不受绑定门阻塞。
+- **绑定前置门**：`ec_memory` 的写类 `init`/`write`/`patch` 在宿主内存无该 `projectRoot` 绑定时返回 `PANEL_NOT_BOUND` 且零文件写入；先按「`ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）」顺序绑定，宿主侧零 `.ec-state` 落盘；`query`/`recall`/`audit` 只读不受绑定门阻塞。
 - **每次任务完成后必须更新至最新**：至少刷新 `status.md` 状况快照、核对 `INDEX.md` 指针，规范/决策变化写回职责目录（标日期带证据），问题进 `open-questions.md`；**无规范变更也不得跳过**。
 - 更新完成后调 `ec_stage(mode="memory-updated")`（或 `/ec memory-updated`）登记 `memoryUpdatedByController=true`，作为收尾三项硬判据之一；须在向前台汇报之前完成。
 - 项目根确认前"不得写任何文件"的红线优先；非代码任务不触发本规范。

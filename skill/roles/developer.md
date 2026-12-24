@@ -4,8 +4,8 @@
 
 - **承接方式**：主控派来的独立执行者（同岗多单元并行须过 `workflows/parallel.md` 三道门）。
 - **进入条件**：**G2 过**——`ADR.md` + `CONTRACT.md` 已落盘、**主控已拍板技术选型并落盘依据**；否则不得动手写代码。
-- **本岗交接物**：可编译小步提交 + `.project_memory/tmp/PLAN.md`（每单元 `{id, target, ownerFiles, acceptance, status, constraints}`，并调 `ec_stage(mode="plan", units)` 同步 `state.plan`）+ TDD 红灯记录（`ec_stage(mode="tdd")`）或重构基线绿 + `.project_memory/tmp/VERIFY-LOG.md` 里**实现可编译后立刻落**的编译/窄检证据（`ec_stage(mode="verify", command, outputDigest)`）。
-- **准出与拍板**：**G3 三合一自检**——编译/窄检通过 + TDD 红灯（或重构基线绿）+ `VERIFY-LOG.md` 有本次证据；缺一既不可测试、更不可送审。G3 由 agent 凭证据自检放行。
+- **本岗交接物**：可编译小步提交 + `.project_memory/tmp/PLAN.md`（每单元 `{id, target, ownerFiles, acceptance, status, constraints}`，并调 `ec_stage(mode="plan", units)` 同步 `state.plan`）+ TDD 红灯记录（`ec_stage(mode="tdd")`，重构无例外）+ `.project_memory/tmp/VERIFY-LOG.md` 里**实现可编译后立刻落**的编译/窄检证据（`ec_stage(mode="verify", command, outputDigest)`）。
+- **准出与拍板**：**G3 三合一自检**——编译/窄检通过 + TDD 红灯（无例外）+ `VERIFY-LOG.md` 有本次证据；缺一既不可测试、更不可送审。G3 由 agent 凭证据自检放行。
 
 ## 职责要点
 

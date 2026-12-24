@@ -7,5 +7,5 @@
 5. **验证**：先跑复现测试转绿（`ec_stage(mode="green")`），再跑同一命令 + 全套/构建/lint，贴出输出（见 `core/evidence.md`）。
 6. **失败两次**：同一修法失败两次 → 攻前提（见 `workflows/investigate.md`），别试第三个变体。
 7. **防复发**：把 bug 变成一条永久测试；被纠正两次的教训升级为检查/规范。
-8. **门合规硬判定 + 更新工程记忆（硬约束）**：`ec_stage(mode="compliance")` 二元判定全真；主控刷新工程记忆目录至最新并调 `ec_stage(mode="memory-updated")` 登记。
+8. **更新工程记忆 + 门合规硬判定（硬约束）**：主控先刷新工程记忆目录至最新并调 `ec_stage(mode="memory-updated")` 登记；再调 `ec_stage(mode="compliance")` 二元判定全真。
 9. **交付与追问**：说明根因、修法、验证输出；涉及上线先走发布流程（主控拍板 go/no-go）；前台追问下一需求 + 是否需要调整修正并停下。

@@ -32,7 +32,7 @@ The Host base (`weaveRuntime`, hooks, HTTP/SSE) plus the `preset-weave` declarat
 
 ### 1. First run (empty project)
 
-In a new session switched to "Weave" mode, simply state what you want to build — no trigger phrase. **The first step always asks one mandatory question**: whether to build in `<current session directory>` (default candidate is the session directory, never the DSH profile directory), before any directory state inspection. After you confirm or give another path, if `<root>/.ec-state/state.json` does not exist yet, call `ec_stage(mode="init-state", projectRoot)` to atomically initialize it (only the host cwd guard applies; no memory binding needed; returns `STATE_EXISTS` without overwriting if present), then `ec_panel_bind` to bind the root (or click `⌖` in the panel). All `ec_*` tools take that confirmed `projectRoot` explicitly; the host writes no `.ec-state` files. Only after binding does the two-part routing branch below apply.
+In a new session switched to "Weave" mode, simply state what you want to build — no trigger phrase. **The first step must pop an `ask_user_question` choice card**: whether to build in `<candidate project root>` (preferring the path mentioned in the user's message, otherwise the current session directory, never the DSH profile directory), before any directory state inspection. Naming a path in the request does not count as confirmation. After the user picks a root, if `<root>/.ec-state/state.json` does not exist yet, call `ec_stage(mode="init-state", projectRoot)` to atomically initialize it (only the host cwd guard applies; no memory binding needed; returns `STATE_EXISTS` without overwriting if present), then `ec_panel_bind` to bind the root (or click `⌖` in the panel). All `ec_*` tools take that confirmed `projectRoot` explicitly; the host writes no `.ec-state` files. Only after binding does the two-part routing branch below apply.
 
 ### 2. Joining an existing project
 
@@ -51,11 +51,11 @@ No need to restate background. State the new requirement in a Weave-mode session
 
 | Layer / Role | Responsibility | Who decides |
 |---|---|---|
-| Role 0 · **Front Desk** | Talks to the user: understands intent, confirms project root, hands off to Controller, relays evidenced conclusions, stays responsive; uses native DSH async delegation for progress checks, never waits/polls, never shows blocking question cards, never writes engineering artifacts or memory | No gates |
+| Role 0 · **Front Desk** | Talks to the user: understands intent, confirms project root via `ask_user_question` choice card, may show blocking question cards when user intent needs clarification, relays backend questions to the user on their behalf, hands off to Controller, relays evidenced conclusions, stays responsive; uses native DSH async delegation for progress checks, never waits/polls, never shows stage-gate confirmation cards, never writes engineering artifacts or memory | No gates |
 | Role 1 · **Controller** | Manages the six execution roles, event-driven aggregation, **acts on behalf of the human for G1/G2/go-no-go decisions with recorded basis**, **sole writer of project memory** (updates memory to latest before replying to Front Desk) | **Controller decides** (basis recorded in PRD/ADR/release notes; `Config.gateAuthority=user` restores DSH human confirmation cards) |
 | Roles 2–7 · **Six execution roles** | Product / Architect / Developer / Tester / Reviewer / Ops, strictly ordered by handoff dependency; non-overlapping developer units may run conditionally in parallel (three gates) | G3 self-checked by agent with red test + verification evidence |
 
-**Async interaction uses native DSH capabilities**: `subagent` returns immediately and wakes the parent on completion; Front Desk ends its turn after dispatch and stays reachable; `NO_REPLY` (or host equivalent) for messages needing no speech. No generic capability detection or sync fallback branch.
+**Async interaction uses native DSH capabilities**: `subagent` returns immediately and wakes the parent on completion; Front Desk ends its turn after dispatch and stays reachable; `NO_REPLY` (or host equivalent) for messages needing no speech. No generic capability detection or sync fallback branch. **Backend roles (Controller + six execution roles) never call `ask_user_question` or talk to the user directly**: when they need clarification, they submit a structured `question` to Front Desk, which is the only role that asks the user.
 
 **Close-of-task triad**: gate compliance + two-tier role model + controller memory update registration must all hold; gate compliance is binary (reuses GATE-LOG, no score).
 
@@ -97,7 +97,7 @@ There is also an `/ec` command (`status` / `next` / `new-task` / `tdd` / `green`
 
 ## Documentation
 
-- `docs/CONTRACT.md`: contract overview (single source of truth `.project_memory/tmp/CONTRACT.md`: 6 tools, HTTP/SSE, memory projection, hook broadcast, error codes, client contract)
+- `docs/CONTRACT.md`: contract overview (6 tools, HTTP/SSE, memory projection, hook broadcast, error codes, client contract; field-level signatures follow the source)
 - `docs/ADR-PARALLEL.md`: conditional parallel developer-unit design
 - `docs/PRD.md`: requirements baseline and acceptance criteria
 - `docs/DETAIL.md`: plugin details (settings page display)
@@ -119,11 +119,11 @@ dsh-weave/
 ## Development
 
 ```bash
-node --check <each js>          # syntax check (package.json check list: 18 files, node >=22.19.0)
+npm run check                   # syntax check (package.json check list, node >=22.19.0)
 node --test tests/*.test.js     # unit tests (node:test, zero external dependencies)
 ```
 
-Verified baseline for 0.2.10: `node --check` 18/18, `node --test tests/*.test.js` 298/298 (63 suites, 0 fail, including the 6-group 14-case boundary matrix and snake Web Demo end-to-end orchestration), all 6 `ec_*` tools registered on the real Electron host, `ec_panel_bind` displaying live T4 progress, zero host cwd `.ec-state` files.
+Run `npm run check` and `npm test` to verify the current checkout (zero external dependencies, all `ec_*` tools registered in the `weave` preset scope, zero host cwd `.ec-state` files). Version and baseline counts follow `package.json` and the live test run.
 
 ## License
 

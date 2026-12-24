@@ -6,7 +6,7 @@
 
 - 所有交接物统一落 `<项目根>/.project_memory/tmp/<文件名>`，不散落项目根；`ec_artifact` 的 `path` 只能落在 `tmp/` 内，越界返回 `ARTIFACT_OUTSIDE_TMP`。
 - `ec_artifact create` 生成模板并**自动登记指针进 `state.artifacts` 与 `state.pipeline.handoffs`**（role 键）；`ec_artifact validate` **纯只读校验结构，不登记指针、不写 `state.json`**（指针登记仅限 `create`，只有过 `HOST_CWD_WRITE_BLOCKED` 与 tmp 路径约束）。
-- `ec_artifact create` 先过 `HOST_CWD_WRITE_BLOCKED`，在宿主内存无该 `projectRoot` 绑定时返回 `PANEL_NOT_BOUND` 且零文件写入；须先按「`ec_panel_bind` → `STATE_MISSING` 则 `ec_stage(mode="init-state", projectRoot)` → 再 `ec_panel_bind`」绑定，写成功由双 hook 微任务异步 + callId/digest 去重重读项目 `state.json` 并广播。
+- `ec_artifact create` 先过 `HOST_CWD_WRITE_BLOCKED`，在宿主内存无该 `projectRoot` 绑定时返回 `PANEL_NOT_BOUND` 且零文件写入；须先按「`ec_stage(mode="init-state", projectRoot)`（若缺 `state.json`）→ `ec_panel_bind(projectRoot)`」绑定，写成功由双 hook 微任务异步 + callId/digest 去重重读项目 `state.json` 并广播。
 - 交接只传路径指针，不把正文塞进聊天；子 agent 自述不作证据。
 
 ## 2. 九类交接物

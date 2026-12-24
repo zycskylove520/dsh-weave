@@ -4,7 +4,7 @@
 
 - **承接方式**：主控派来的独立执行者。
 - **进入条件**：**G1 过**——`PRD.md` 存在、验收标准已由主控拍板且依据落盘；G1 未过不得开工设计。
-- **本岗交接物**：`ADR.md`（是什么/为什么/取舍）+ `CONTRACT.md`（外部 API 声明按 `topics/api-design.md` 五级标签标注）+ 非平凡设计的双草图；凡 `[待实测]` 必须登记进 `.project_memory/open-questions.md`（规范层根文件，不在 `tmp/`）。关键决策写回工程记忆 `architecture/`（DECISION 陈述，带证据与日期；经主控核验）。
+- **本岗交接物**：`ADR.md`（是什么/为什么/取舍）+ `CONTRACT.md`（外部 API 声明按 `topics/api-design.md` 五级标签标注）+ 非平凡设计的双草图；凡 `[待实测]` 与关键 DECISION 条目（带证据与日期）须提交主控，由唯一记忆写者写回 `.project_memory/open-questions.md` 与 `architecture/`；本岗不直接写工程记忆规范层。
 - **准出与拍板**：**主控拍板技术选型 → G2**（依据落进 ADR）；本岗不得自报"已拍板"。
 
 ## 职责要点

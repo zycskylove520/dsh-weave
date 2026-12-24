@@ -88,12 +88,15 @@ export function createEcTools({ store, gate }) {
         if (error) return { ok: false, error }
         const file = statePathOf(root)
         try {
-          if (await backendExists(root, file)) {
-            return { ok: false, error: ecError('STATE_EXISTS', `工程状态文件已存在，不覆盖：${file}`, { projectRoot: root, statePath: file }) }
-          }
-          const state = initialState(root)
-          await gate.write(state, root)
-          return { ok: true, statePath: file, state }
+          // exists-check + 初始写入必须在同一把根锁内，否则并发 init-state 会用 initialState 覆盖已推进状态。
+          return await gate.withRootLock(root, async () => {
+            if (await backendExists(root, file)) {
+              return { ok: false, error: ecError('STATE_EXISTS', `工程状态文件已存在，不覆盖：${file}`, { projectRoot: root, statePath: file }) }
+            }
+            const state = initialState(root)
+            await gate._writeUnlocked(state, root)
+            return { ok: true, statePath: file, state }
+          })
         } catch (e) {
           return normalizeToolError(e, '初始化工程状态失败')
         }

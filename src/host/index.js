@@ -165,12 +165,14 @@ const sameOriginOk = (req) => {
   const host = String(req.headers.host || '')
   if (!host) return true
   if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host)) return false
-  const pick = String(req.headers.origin || req.headers.referer || '')
-  if (!pick) return true
-  try {
-    const u = new URL(pick)
-    return String(u.host || '').toLowerCase() === String(host).toLowerCase()
-  } catch { return false }
+  // origin 与 referer 同时存在时都须同源，避免仅检查 origin 漏掉异源 referer。
+  for (const pick of [req.headers.origin, req.headers.referer].filter(Boolean).map(String)) {
+    try {
+      const u = new URL(pick)
+      if (String(u.host || '').toLowerCase() !== String(host).toLowerCase()) return false
+    } catch { return false }
+  }
+  return true
 }
 
 /**

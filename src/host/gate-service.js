@@ -5,7 +5,8 @@
  * 无兼容：只读 `.ec-state/state.json`，版本必须为 STATE_VERSION，否则报错。
  */
 import { checkGate, nextRole, gatesBetween, gateComplianceOf, DEFAULT_PIPELINE, STAGE_ORDER, GATE_TARGET_STAGE } from './rules.js'
-import { isAbsoluteFor, joinFor, dirnameFor, resolveFor, nativePath } from './ec-path.js'
+import { posix } from 'node:path'
+import { isAbsoluteFor, isPosixLabel, isRemoteLabel, joinFor, dirnameFor, resolveFor, nativePath } from './ec-path.js'
 import {
   backendReadFile, backendWriteFile, backendExists, backendMkdir,
   backendRename, backendRm, backendReadDir,
@@ -50,7 +51,16 @@ let roleDefaults = { thresholds: { minFilesForParallel: 2 }, gateAuthority: 'con
  * @returns {void}
  */
 export function setRoleDefaults(opts = {}) {
-  roleDefaults = { thresholds: { minFilesForParallel: 2 }, gateAuthority: 'controller', ...opts }
+  const thresholds = {
+    minFilesForParallel: 2,
+    ...(opts.thresholds && typeof opts.thresholds === 'object' ? opts.thresholds : {}),
+  }
+  const next = {
+    thresholds,
+    gateAuthority: opts.gateAuthority === 'user' ? 'user' : 'controller',
+  }
+  if (opts.capabilities && typeof opts.capabilities === 'object') next.capabilities = { ...opts.capabilities }
+  roleDefaults = next
 }
 
 /**
@@ -147,6 +157,27 @@ export function normalizeProjectRoot(input) {
 export function safePathWithin(target, root) {
   if (typeof target !== 'string' || !target.trim()) return null
   if (typeof root !== 'string' || !root.trim()) return null
+  // 远程标签：必须按远端 POSIX 语义做 containment，且 driver/target 与根一致。
+  // Windows 下 nativePath.resolve 会把 '@T4:/etc/passwd' 当相对路径拼在 rootNative 后，
+  // 前缀检查恒真，导致任意远端路径读写穿越（已实测）。
+  if (isRemoteLabel(root) || isRemoteLabel(target)) {
+    if (!isRemoteLabel(root)) return null
+    const parseSafe = (v) => { try { return parseRemoteRoot(v) } catch { return null } }
+    const rp = parseSafe(root.trim())
+    if (!rp) return null
+    const tStr = target.trim()
+    const tp = isRemoteLabel(tStr) ? parseSafe(tStr)
+      : (() => {
+        const base = rp.remotePath.endsWith('/') ? rp.remotePath.slice(0, -1) : rp.remotePath
+        const joined = posix.normalize(tStr.startsWith('/') ? tStr : `${base}/${tStr}`)
+        return joined.startsWith('/') ? { ...rp, remotePath: joined } : null
+      })()
+    if (!tp || tp.driver !== rp.driver || tp.target !== rp.target) return null
+    const rBase = rp.remotePath.endsWith('/') ? rp.remotePath.slice(0, -1) : rp.remotePath
+    const prefix = rBase === '/' ? '/' : `${rBase}/`
+    if (!(tp.remotePath === rBase || tp.remotePath.startsWith(prefix))) return null
+    return tp.driver === 'adb' ? `@adb:${tp.target}:${tp.remotePath}` : `@${tp.target}:${tp.remotePath}`
+  }
   // 1) 安全校验：按宿主 fs 语义解析（折叠 \ 与 ..、识别盘符/UNC 交叉），杜绝落盘越界。
   const rootNative = nativePath.resolve(nativePath.normalize(root))
   const targetNative = nativePath.isAbsolute(target)
@@ -175,8 +206,7 @@ export function safePathWithin(target, root) {
 export function resolveAllowedRoot(input) {
   if (typeof input !== 'string' || !input.trim()) return null
   const raw = input.trim()
-  if (isAbsoluteFor(raw)) return resolveFor(raw)
-  return resolveFor(joinFor(resolveFor(process.cwd()), raw))
+  return isAbsoluteFor(raw) ? normalizeProjectRoot(raw) : normalizeProjectRoot(joinFor(normalizeProjectRoot(process.cwd()), raw))
 }
 
 /**
@@ -238,7 +268,7 @@ export function parseStateText(text, projectRoot) {
   if (!STAGE_ORDER.includes(parsed.stage)) {
     throw ecError('STORAGE_UNAVAILABLE', `state.json stage 不合法：${parsed.stage}`, { file, stage: parsed.stage })
   }
-  if (parsed.projectRoot && normalizeProjectRoot(parsed.projectRoot) !== normalizeProjectRoot(projectRoot)) {
+  if (parsed.projectRoot && rootLockKey(normalizeProjectRoot(parsed.projectRoot)) !== rootLockKey(normalizeProjectRoot(projectRoot))) {
     throw ecError('STORAGE_UNAVAILABLE', `state.json 的 projectRoot 与请求根不一致`, { file, stateRoot: parsed.projectRoot, requestRoot: projectRoot })
   }
   return parsed
@@ -438,7 +468,11 @@ export default class EcGate {
     if (missing.length) {
       return fail(ecError('MISSING_ARTIFACT', `门 ${gateId} 缺交接物：${missing.join(', ')}`, { gateId, missingArtifacts: missing }))
     }
-    const byController = (state.gateAuthority ?? 'controller') === 'controller'
+    const rule = this.gates[gateId]
+    if (rule.requireEvidence && !String(meta.evidence ?? '').trim()) {
+      return fail(ecError('NO_EVIDENCE', `门 ${gateId} 配置要求真实命令输出证据（evidence）`, { gateId }))
+    }
+    const byController = (state.gateAuthority ?? 'controller') === 'controller' && !rule.requireUserConfirm
     const basis = String(meta.decisionBasis ?? '').trim()
     if (byController) {
       if (!basis) {

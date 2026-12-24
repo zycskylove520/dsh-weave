@@ -68,7 +68,10 @@ export function checkGate(gateId, state, rule) {
   if (missingArtifacts.length > 0) {
     return fail('MISSING_ARTIFACT', `门 ${gateId} 缺交接物：${missingArtifacts.join(', ')}`, { gateId, missingArtifacts })
   }
-  if (gateId !== 'G3' && (state?.gateAuthority ?? 'controller') === 'controller') {
+  if (gateId !== 'G3' && rule?.requireUserConfirm && (gate.confirmedBy !== 'user' || gate.at == null)) {
+    return fail('NOT_USER_CONFIRMED', `门 ${gateId} 配置要求人确认，当前确认方=${gate.confirmedBy ?? 'null'} at=${gate.at ?? 'null'}`, { gateId })
+  }
+  if (gateId !== 'G3' && !rule?.requireUserConfirm && (state?.gateAuthority ?? 'controller') === 'controller') {
     if (gate.confirmedBy !== 'controller' || gate.at == null) {
       return fail('NOT_CONTROLLER_CONFIRMED', `门 ${gateId} 须主控代行拍板并落盘依据`, { gateId })
     }

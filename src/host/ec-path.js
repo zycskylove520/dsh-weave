@@ -39,7 +39,13 @@ export function pathFor(input) {
 
 /** 按标签形态 resolve+normalize（POSIX 标签保持 / 开头，远程标签原样保留，不被加盘符）。 */
 export function resolveFor(input) {
-  if (isRemoteLabel(input)) return String(input).trim()
+  if (isRemoteLabel(input)) {
+    const s = String(input).trim()
+    try {
+      const p = parseRemoteRoot(s)
+      return p.driver === 'adb' ? `@adb:${p.target}:${p.remotePath}` : `@${p.target}:${p.remotePath}`
+    } catch { return s }
+  }
   const p = pathFor(input)
   return p.resolve(p.normalize(input))
 }
@@ -63,3 +69,4 @@ export function joinFor(root, ...parts) {
 export function dirnameFor(input) {
   return pathFor(input).dirname(input)
 }
+import { parseRemoteRoot } from './remote-fs.js'

@@ -1049,6 +1049,7 @@ window.__ModuleLoader__.load({
       }
 
       // 会话销毁（useSessions 列表移除该 sid）时立即关闭对应 SSE，不等延迟退订。
+      // 注：DSH 0.4.0-alpha.1 的 sessions 服务可能无 list 成员，此时由延迟退订兜底。
       const sessionList = ctx?.sessions?.list
       if (sessionList && typeof sessionList.subscribe === 'function') {
         ctx.effect(() => sessionList.subscribe((snapshot) => {

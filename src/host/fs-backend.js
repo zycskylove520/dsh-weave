@@ -10,7 +10,8 @@
  */
 import * as fs from 'node:fs/promises'
 import { existsSync as fsExistsSync } from 'node:fs'
-import { parseRemoteRoot, RemoteFs } from './remote-fs.js'
+import { posix } from 'node:path'
+import { parseRemoteRoot, RemoteFs, shellQuote } from './remote-fs.js'
 
 /** 运行期注入的远程环境（由 index.js apply 设置）：DSH 原生 subprocess 服务。 */
 const runtime = { subprocess: null }
@@ -64,12 +65,18 @@ export function suspiciousLocalRootWarning(projectRoot) {
  *  直接取其 remotePath，避免拼出 root/@别名:/... 的双重路径。 */
 function remoteJoin(root, rel) {
   const p = String(rel ?? '')
+  const base = String(root ?? '').endsWith('/') ? String(root).slice(0, -1) : String(root)
+  const prefix = base === '/' ? '/' : `${base}/`
   if (p.startsWith('@')) {
     const parsed = parseRemoteRoot(p)
-    if (parsed) return parsed.remotePath
+    if (!parsed || !(parsed.remotePath === base || parsed.remotePath.startsWith(prefix))) {
+      throw new Error(`远程路径越出工程根：${p}`)
+    }
+    return parsed.remotePath
   }
-  if (p.startsWith('/')) return p
-  return root.replace(/\/$/, '') + '/' + p.replace(/^\.\//, '')
+  const out = p.startsWith('/') ? posix.normalize(p) : posix.normalize(`${base}/${p.replace(/^\.\//, '')}`)
+  if (!(out === base || out.startsWith(prefix))) throw new Error(`远程路径越出工程根：${p}`)
+  return out
 }
 
 /**
@@ -98,8 +105,12 @@ export async function backendAppendFile(projectRoot, file, text) {
   const b = backendFor(projectRoot)
   if (b.remote) {
     const target = remoteJoin(b.root, file)
-    const old = await b.rf.exists(target) ? await b.rf.readFile(target) : ''
-    return b.rf.writeFile(target, old + text)
+    // 远端追加必须原子（>>），不能用 exists→read→write 读-改-写，否则并发会覆盖彼此行导致 GATE-LOG 丢行。
+    const b64 = Buffer.from(String(text), 'utf8').toString('base64')
+    const cmd = `mkdir -p -- ${shellQuote(posix.dirname(target))} && printf '%s' ${shellQuote(b64)} | base64 -d >> ${shellQuote(target)}`
+    const r = await b.rf.exec(cmd)
+    if (!r.success) throw new Error(`远端追加失败：${target}（${r.stderr || '命令执行失败'}）`)
+    return r
   }
   const { mkdir, appendFile } = fs
   const dir = dirnameLocal(file)

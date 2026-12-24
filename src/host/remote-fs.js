@@ -50,7 +50,7 @@ export function normalizeRemotePath(input) {
   // 与原路径对比：若规范化后仍是绝对路径且没有残留越界，直接采用。
   const norm = posix.normalize(raw)
   if (!norm.startsWith('/')) throw domainError('远程路径越界（outside root）', input)
-  return norm
+  return norm.length > 1 ? norm.replace(/\/+$/, '') : norm
 }
 
 /**
@@ -176,14 +176,28 @@ export class RemoteFs {
       },
       graceMs: 2000,
     })
-    const { exitCode } = await handle.done
+    // 超时保护：this.timeoutMs 必须真正生效，否则远端不可达会永久挂起同根写队列。
+    let timer
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        try { handle.terminate?.() } catch { /* 终止失败不掩盖超时 */ }
+        reject(new Error(`远程命令超时（${this.timeoutMs}ms）：${tool} ${this.target}`))
+      }, this.timeoutMs)
+      timer.unref?.()
+    })
+    let exitCode
+    try { ({ exitCode } = await Promise.race([handle.done, timeout])) }
+    finally { clearTimeout(timer) }
     // DSH 契约：readFrom(0) 返回 { text, nextOffset, lossy, spillPath? }，正文在 .text。
     // 直接 String(...) 会得到 "[object Object]"（实测远程目录判断全错）。
     // 同时兼容裸字符串（测试里的 mock）。
     const read = (r) => {
       if (!r) return ''
       const v = r.readFrom(0)
-      if (v && typeof v === 'object' && 'text' in v) return String(v.text ?? '')
+      if (v && typeof v === 'object' && 'text' in v) {
+        if (v.lossy) throw new Error('远程命令输出超过上限被截断（lossy），拒绝据此判断状态')
+        return String(v.text ?? '')
+      }
       return String(v ?? '')
     }
     const stdout = read(handle.collected?.stdout)

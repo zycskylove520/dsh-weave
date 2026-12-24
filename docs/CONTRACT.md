@@ -1,6 +1,6 @@
 # CONTRACT · 宿主零落盘内存投影 + 面板 SSE 绑定（接口契约总览）
 
-> **单一真相源**：`.project_memory/tmp/CONTRACT.md`（第 3 岗·架构交接物，G2 主控拍板依据落 `.project_memory/tmp/ADR.md`）。本文件是面向使用者的契约总览，逐字段签名、事实等级索引与 CT-U 状态表以该契约为准，本文不复制过期细节。
+> **契约权威**：逐字段签名以本包 `src/host/` 与 `src/client/` 源码为准；本文件是面向使用者的契约总览，不复制易过期的内部细节。
 > **最低版本**：DSH `>=0.4.0-alpha.1`、Node `>=22.19.0`（与 `package.json` `engines` 一致；不做旧版本兼容）。
 > **边界声明**：本篇管本插件的外部接口与错误语义概览（Agent 工具、HTTP/SSE 路由、内存投影、hook 广播、真实宿主契约与 Client 契约）；不管内部实现算法（见 `.project_memory/tmp/ADR.md`）、不重复 PRD 验收条目（见 `.project_memory/tmp/PRD.md`）。
 
@@ -9,7 +9,7 @@
 ## 0. 全局不变式
 
 - **真相源唯一**：工程状态只存 `<projectRoot>/.ec-state/state.json`（远端 `@别名:/绝对路径` 经 `fs-backend.js` / `remote-fs.js` 走 `ctx.subprocess` ssh）；宿主侧零 `.ec-state` 落盘。
-- **绑定优先**：先由用户确认项目根，再经 `ec_panel_bind` / 面板 `⌖` 绑定并装入宿主内存投影；宿主内存无该 `projectRoot` 绑定时写口硬拒 `PANEL_NOT_BOUND`，重启后由「prompt 重绑定红线 + `PANEL_NOT_BOUND`」双重兜底。若 `<root>/.ec-state/state.json` 尚未创建，先调 `ec_stage(mode="init-state", projectRoot)` 解除死锁（仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind(projectRoot)`；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件。
+- **绑定优先**：首轮由前台用 `ask_user_question` 弹窗选项确认项目根（后台禁止直接向用户提问，须把结构化 `question` 提交前台代提），再经 `ec_panel_bind` / 面板 `⌖` 绑定并装入宿主内存投影；宿主内存无该 `projectRoot` 绑定时写口硬拒 `PANEL_NOT_BOUND`，重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底。若 `<root>/.ec-state/state.json` 尚未创建，先调 `ec_stage(mode="init-state", projectRoot)` 解除死锁（仅过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再 `ec_panel_bind(projectRoot)`；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件。
 - **写口广播**：`tools/post-execute`（主）+ `tools/result`（兜底）监听写口成功，经 `Promise.resolve().then(...)` 微任务异步调度 `refreshFromProject(store, gate, root)`，以 `store.callIds`（`call:${exec.callId}`）去重 + `state.json` 内容摘要判等双重幂等广播；失败/只读/未绑定调用不触发广播，读失败只记有界内存告警不阻断工具原结果。面板不主动读 `state.json`、不定时轮询。
 - **全内存订阅**：`Map<projectRoot,{state,display,subscribers:Set<sessionId>,ownerSessionId}>` + 有界 ring buffer（容量 100，单调递增十进制事件 ID，事件带 `session: string|null`）+ `Map<sessionId, Set<projectRoot>>` + `callIds: Map<string, Promise>`；任何路径不得落盘绑定、订阅或事件日志。
 - **结果形状统一**：成功 `{ok:true, ...}`；失败 `{ok:false, error:{code, message, details}}`。6 个工具与 HTTP 路由均须显式传 `projectRoot`（不得从宿主 cwd/profile 派生默认根，缺根或畸形远端标签返回 `INVALID_INPUT`）。写口顺序过两道守卫：`HOST_CWD_WRITE_BLOCKED`（宿主 cwd/profile containment）→ `PANEL_NOT_BOUND`，**`ec_stage(mode="init-state")` 例外只过前者**；只读/纯计算口只过前者，不受 `PANEL_NOT_BOUND` 阻塞且不写 `state.json`。
@@ -71,4 +71,4 @@
 
 ## 7. 交接物与事实分级
 
-九类交接物（`PRD`/`ADR`/`CONTRACT`/`PLAN`/`PROGRESS`/`TEST-REPORT`/`BRIEF`/`FINDINGS`/`RELEASE`）、字段与两层八角色流水线见本包 `skill/core/artifacts.md` 与 `.project_memory/tmp/CONTRACT.md`；`[实测]` / `[实测纠正]` / `[交接]` / `[设计]` / `[待真机观测]` 五级标签与 CT-U01~CT-U07 状态表以 `.project_memory/tmp/CONTRACT.md` §9–§10 为单一真相源（CT-U03 已实测，其余已实现待真机观测）。
+九类交接物（`PRD`/`ADR`/`CONTRACT`/`PLAN`/`PROGRESS`/`TEST-REPORT`/`BRIEF`/`FINDINGS`/`RELEASE`）、字段与两层八角色流水线见本包 `skill/core/artifacts.md`；`[实测]` / `[实测纠正]` / `[交接]` / `[设计]` / `[待实测]` 五级标签见 `core/evidence.md`。
