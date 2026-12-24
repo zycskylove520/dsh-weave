@@ -33,9 +33,22 @@ Requires DSH >=0.3.0 and Node >=22.19.0.
 
 ## Good fit / not a fit
 
-**Good fit**: non-trivial code projects that benefit from role separation and an auditable process.
+**Good fit**
 
-**Not a fit**: casual chat, research, or non-code tasks. Every code task — including small changes — follows the full role pipeline for consistent quality.
+- Non-trivial code projects with multi-person or multi-agent collaboration and an auditable process
+- Quality-over-speed work: production code, open-source projects, team projects
+- Teams that want project conventions and past decisions to persist across sessions
+- Projects developed consistently on local machines and remote servers
+
+**Not a fit**
+
+- Casual chat, research, documents or Office work, non-code tasks
+- Throwaway scripts or one-off experiments where role separation and record-keeping add overhead
+
+**Two things to know up front**
+
+- **Every code task follows the full role pipeline**, including small changes and incremental features — never skipped for being "too simple", so quality stays consistent.
+- **Each new request archives the previous run and starts again from requirements**, while project memory and the confirmed project root stay intact; key decisions are recorded and checks produce real command output before anything is called done.
 
 ## More
 
