@@ -23,7 +23,7 @@
 - **主控三权**：管理六执行岗（岗位间保序、研发岗内条件并行）；完全代行 G1/G2/go-no-go 拍板并落盘 `decisionBasis`；唯一记忆写者（收集全部汇报后先更新记忆目录再向前台汇报，并登记 `memory-updated`）。
 - **工程纪律**：G3 机械要求 TDD 红灯 + 验证证据；交接物落 `.project_memory/tmp/` 并登记指针；PLAN 单元同步进 `state.plan`；建库五件套 + `audit qualityScore ≥ 60`；写码前 `recall` 检索套用。
 - **收尾门合规硬判定**：复用 `.project_memory/tmp/GATE-LOG.md` 六字段，二元核验门覆盖、依据/证据指针、拦住闭合与收尾三项硬判据（门合规 + 两层角色模型 + 主控已更新记忆）。
-- **状态与投影**：唯一真相源 `<projectRoot>/.ec-state/state.json`（远端经 `ctx.subprocess` ssh），宿主侧零 `.ec-state` 落盘；内存投影 `Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + 有界 ring buffer（事件带 `session`）+ `callIds` hook 去重表；写口前置门 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND`，`ec_stage(mode="init-state")` 例外仅过宿主 cwd 守卫以解除新工程死锁（已存在 `STATE_EXISTS` 不覆盖），`ec_panel_bind` 缺文件 `STATE_MISSING` 且不创建文件；6 个工具（4 核心 + 2 面板）均须显式 `projectRoot`。写口成功后由 `tools/post-execute` + `tools/result` 微任务异步重读并按 callId + digest 双重幂等广播；面板按 `sessionId` 订阅 SSE（含 `Last-Event-ID` 会话作用域过滤与断线订阅重建）并渲染多张任务卡，`⌖` 订阅/取消订阅、`⟳` 兜底重拉快照。
+- **状态与投影**：唯一真相源 `<projectRoot>/.ec-state/state.json`（远端经 `ctx.subprocess` ssh），宿主侧零 `.ec-state` 落盘；内存投影 `Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + 有界 ring buffer（事件带 `session`）+ `callIds` hook 去重表；写口前置门 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND`，`ec_stage(mode="init-state")` 例外仅过宿主 cwd 守卫以解除新工程死锁（已存在 `STATE_EXISTS` 不覆盖），`ec_panel_bind` 缺文件 `STATE_MISSING` 且不创建文件；6 个工具（4 核心 + 2 面板）均须显式 `projectRoot`。写口成功后由 `tools/post-execute` + `tools/result` 微任务异步重读并按 callId + digest 双重幂等广播；面板按 `sessionId` 订阅 SSE（含 `Last-Event-ID` 会话作用域过滤与断线订阅重建）并渲染多张任务卡，`⌖` 订阅/取消订阅、`⟳` 兜底重拉快照。**宿主仅绑定唯一根且会话尚未订阅时，面板首次访问自动订阅该根（每会话仅一次，不覆盖主动退订；多根时不自动订阅以保持隔离）**；前台与主控在绑定后及阶段门、交接物、交付等关键节点主动调 `ec_panel_update` 发布 `title`/`note`/`badge`，面板默认由 agent 维护。
 
 ## 4. 非目标
 

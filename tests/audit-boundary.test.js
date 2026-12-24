@@ -163,6 +163,26 @@ describe('审查回归 · 中危一致性与并发', () => {
     assert.equal(results.filter((r) => !r.ok && r.error.code === 'STATE_EXISTS').length, 1)
     cleanRoot(root)
   })
+
+  test('面板自动订阅：ec_panel_bind 未传 sessionId 时，会话首次访问自动订阅已绑定根且不覆盖主动退订', async () => {
+    const { bindProject, createPanelStore, autoSubscribeOnce, unsubscribeRoot } = await import('../src/host/panel-store.js')
+    const { default: EcGate, initialState } = await import('../src/host/gate-service.js')
+    const { backendWriteFile } = await import('../src/host/fs-backend.js')
+    const root = freshRoot('autosub')
+    const gate = new EcGate()
+    await backendWriteFile(root, `${root}\\.ec-state\\state.json`, JSON.stringify(initialState(root)))
+    const store = createPanelStore()
+    const bound = await bindProject(store, gate, root)
+    assert.equal(bound.ok, true)
+    assert.equal(store.subscriptions.has('s1'), false, '未传 sessionId 时不应提前订阅')
+    assert.equal(autoSubscribeOnce(store, 's1'), true)
+    assert.ok(store.subscriptions.get('s1').has(root))
+    assert.equal(autoSubscribeOnce(store, 's1'), false, '同一会话只自动订阅一次')
+    unsubscribeRoot(store, 's1', root)
+    assert.equal(autoSubscribeOnce(store, 's1'), false, '用户主动退订后不得被自动重新订阅')
+    assert.equal(store.subscriptions.has('s1'), false)
+    cleanRoot(root)
+  })
 })
 
 describe('审查回归 · 文本规则自洽', () => {

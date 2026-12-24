@@ -14,10 +14,10 @@ const DISPLAY_DESC = '纯展示白名单 {title?,note?,badge?}；禁止 stage/ga
 export function createPanelTools({ store, gate }) {
   const ecPanelBindTool = {
     name: 'ec_panel_bind',
-    description: '绑定工程根并把 <root>/.ec-state/state.json 快照装入宿主内存广播；不创建任何宿主文件，state.json 不存在返回 STATE_MISSING。',
+    description: '绑定工程根并把 <root>/.ec-state/state.json 快照装入宿主内存广播；不创建任何宿主文件，state.json 不存在返回 STATE_MISSING。绑定完成后须在关键节点主动调用 ec_panel_update 向织造面板发布展示信息。',
     parameters: {
       projectRoot: { type: 'string', required: true, description: ROOT_DESC },
-      sessionId: { type: 'string', description: '可选：同时把该会话订阅到该工程根（⌖ 绑定时使用）' },
+      sessionId: { type: 'string', description: '同时把当前会话订阅到该工程根（若已知会话 id 应传入；不传时面板首次打开会自动订阅已绑定根）' },
     },
     async execute(args, exec) {
       if (exec?.signal?.aborted) return { ok: false, error: { code: 'INVALID_INPUT', message: '工具执行已取消', details: { reason: 'aborted' } } }
@@ -27,7 +27,7 @@ export function createPanelTools({ store, gate }) {
 
   const ecPanelUpdateTool = {
     name: 'ec_panel_update',
-    description: '仅发布纯展示信息（title/note/badge）到已绑定工程根的面板卡片；绝不读写 state.json，不触发 hook 重读。',
+    description: '主动向织造面板发布纯展示信息（title/note/badge），让使用者看到当前进度；绝不读写 state.json，不触发 hook 重读。应在绑定后、阶段门推进、交接物完成与交付等关键节点主动调用。',
     parameters: {
       projectRoot: { type: 'string', required: true, description: '已绑定的项目根标签' },
       display: {

@@ -223,6 +223,28 @@ export function setSessionSubscriptions(store, sessionId, projectRoots) {
 }
 
 /**
+ * 会话首次打开面板时自动订阅宿主唯一已绑定根（每个 sid 仅一次，不覆盖用户主动退订）。
+ * 多根并存时不自动订阅，避免把会话串到别的工程根、破坏会话隔离；此时应显式传 sessionId 或点 ⌖。
+ * 解决 agent 调 ec_panel_bind(projectRoot) 未传 sessionId 时，面板仍显示
+ * 「本会话尚未订阅工程根」的问题。
+ * @param {object} store PanelStore
+ * @param {string} sessionId 面板会话 id
+ * @returns {boolean} 是否执行了自动订阅
+ */
+export function autoSubscribeOnce(store, sessionId) {
+  const sid = String(sessionId || '').trim()
+  if (!sid || store?.projects?.size !== 1) return false
+  if (!store.autoSubscribed) store.autoSubscribed = new Set()
+  if (store.autoSubscribed.has(sid)) return false
+  store.autoSubscribed.add(sid)
+  let any = false
+  for (const root of store.projects.keys()) {
+    if (subscribeSession(store, sid, root)) any = true
+  }
+  return any
+}
+
+/**
  * 绑定工程根：读 <root>/.ec-state/state.json，不存在返回 STATE_MISSING 且不创建任何文件。
  * 重复绑定同一根只重读并刷新快照、保留原 subscribers/ownerSessionId。
  * @param {object} store PanelStore
