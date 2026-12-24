@@ -63,7 +63,7 @@ flowchart TB
 
     CT --> MEM[("Project Memory<br/>conventions · decisions · history")]
     MEM -. "reused next session" .-> FD
-    CT --> PANEL["Loom Panel<br/>stage · gates · next role"]
+    CT -->|writes automatically| PANEL["Loom Panel<br/>stage · gates · next role"]
 ```
 
 ## Core strengths
@@ -94,7 +94,7 @@ A project root can point to a local folder or a remote server. The workflow, mem
 
 ### Loom panel, progress at a glance
 
-Open the Loom panel from the session header to see the current stage, three gates, next role and missing handoffs. Click `⌖` to subscribe or switch project roots, and `⟳` to refresh manually. Chinese and English UI text follows DSH's language setting.
+**The panel is maintained by the agent by default**: stage progress, three gates, next role, handoffs, and display details such as title, note and badge are written and refreshed automatically as work proceeds — you never have to fill it in yourself. Open the Loom panel from the session header to watch; click `⌖` to subscribe or switch project roots, and `⟳` only as a manual refresh fallback. Chinese and English UI text follows DSH's language setting.
 
 ## Install & enable
 
@@ -109,7 +109,7 @@ Requires DSH >=0.3.0 and Node >=22.19.0; uses only DSH built-in capabilities, wi
 1. **Switch to Weave mode first**: start a new session and switch the mode chip from Standard to **「织物模式」 (Weave mode)** — no trigger phrase needed.
 2. **State your request and confirm the project root**: just say what you want to build. The front desk pops up a choice card asking which directory to build in (preferring a path you mentioned, otherwise the current session directory). Work starts after you pick one.
 3. **Let it coordinate**: the controller assigns work across the roles while the front desk relays progress. When your decision is needed, you'll get a choice card.
-4. **Watch the Loom panel**: open it from the session header to see the current stage, three gates, next role and handoffs. Use `⌖` to subscribe/switch project roots and `⟳` to refresh manually.
+4. **Watch the Loom panel**: open it from the session header to see the current stage, three gates, next role and handoffs. **The agent writes and refreshes the panel automatically by default** — no manual entry needed; use `⌖` to subscribe/switch project roots and `⟳` only as a manual refresh fallback.
 5. **Pick up where you left off**: in a new Weave-mode session, simply describe the next request — existing project memory is applied automatically.
 
 ### Three typical scenarios
