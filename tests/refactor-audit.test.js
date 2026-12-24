@@ -123,3 +123,25 @@ describe('Timeline 协同 · 织物模式主动维护共享任务树', () => {
     ]) assert.ok(prompt.includes(term), `prompt 缺 ${term}`)
   })
 })
+
+describe('面板订阅 · SSE 断连后自动恢复', () => {
+  test('clearSession 断开 SSE 后，同一会话再次访问面板应重新自动订阅唯一已绑定根', async () => {
+    const { bindProject, createPanelStore, autoSubscribeOnce, clearSession, unsubscribeRoot } = await import('../src/host/panel-store.js')
+    const { default: EcGate, initialState } = await import('../src/host/gate-service.js')
+    const { backendWriteFile } = await import('../src/host/fs-backend.js')
+    const root = freshRoot('reconnect')
+    const gate = new EcGate()
+    await backendWriteFile(root, `${root}\\.ec-state\\state.json`, JSON.stringify(initialState(root)))
+    const store = createPanelStore()
+    assert.equal((await bindProject(store, gate, root)).ok, true)
+    assert.equal(autoSubscribeOnce(store, 's1'), true)
+    clearSession(store, 's1')
+    assert.equal(store.subscriptions.has('s1'), false)
+    assert.equal(autoSubscribeOnce(store, 's1'), true, 'SSE 断连不是用户主动退订，重连应恢复自动订阅')
+    assert.ok(store.subscriptions.get('s1').has(root))
+    // 用户主动点 ⌖ 退订后，不得被自动重新订阅
+    unsubscribeRoot(store, 's1', root)
+    assert.equal(autoSubscribeOnce(store, 's1'), false)
+    cleanRoot(root)
+  })
+})

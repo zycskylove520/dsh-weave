@@ -213,6 +213,9 @@ export function clearSession(store, sessionId) {
   const sid = String(sessionId || '').trim()
   clearSessionSubscriptions(store, sessionId)
   store.streams.delete(sid)
+  // SSE 断连是连接生命周期事件，不是用户主动退订；
+  // 清除自动订阅标记，使会话重连/重新打开面板时 autoSubscribeOnce 能恢复订阅。
+  store.autoSubscribed?.delete(sid)
 }
 
 /** 设置 sessionId 的订阅集合（POST /subscriptions action='set'）。 */
