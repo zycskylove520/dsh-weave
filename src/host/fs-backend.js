@@ -1,7 +1,7 @@
 /**
  * fs-backend.js —— 统一文件后端：本地 node:fs 与远程 RemoteFs 的异步门面。
  *
- * 工程插件的四个能力模块（gate-service / memory / artifacts / metrics）一律
+ * 一语织物的四个能力模块（gate-service / memory / artifacts / metrics）一律
  * 经本模块读写文件，不再直接 import node:fs。projectRoot 是本地标签时用
  * node:fs 的 Promise 包装；是 `@别名:/路径` 时按远程驱动走 RemoteFs。
  *

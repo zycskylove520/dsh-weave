@@ -102,7 +102,7 @@ const BOUNDARY_RE = /本篇管[^\n]*不管|本篇(?:只)?管[^\n]*(?:不管|不�
 /** 配方信号（content-model §3）：抄哪个文件→改哪几处→怎么验证。 */
 const RECIPE_RE = /抄(?:哪个|这份|下列|\s)|照着|参照.*(?:文件|写法)|步骤|先[^\n]{0,40}再|→|怎么验证|验证方式|按.*顺序/
 /** 把插件/工程记忆自身实现细节误写成项目约定（TinyTrain CONV-04 幻觉：".weave 标记"当成项目规则）。 */
-const PLUGIN_INTERNAL_RE = /\.weave|\.project_memory|init 产物|插件 init|本 skill|工程套件|一语织物/
+const PLUGIN_INTERNAL_RE = /\.weave|\.project_memory|init 产物|插件 init|本 skill|一语织物|Weave/
 /** 职责文件名：仅安全 basename（拒绝 / \ .. 与空）。 */
 const SAFE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 /** 职责目录 overview 桩的边界声明（init 写入 & isInitStub 判定共用单一真相源）。 */
@@ -353,7 +353,7 @@ export function contentQualityWarnings(content) {
     if (PLUGIN_INTERNAL_RE.test(entry.text)) {
       warnings.push({
         id: entry.id, rule: 'plugin-internal-as-project-fact',
-        hint: '陈述引用了一语织物/工程套件/记忆库自身实现；那不是项目约定，删掉或改成真实源码事实',
+        hint: '陈述引用了一语织物/Weave/记忆库自身实现；那不是项目约定，删掉或改成真实源码事实',
       })
     }
   }
