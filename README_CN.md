@@ -3,7 +3,6 @@
 [English](README.md) | 中文
 
 > **一语织物（Weave）** —— 吩咐一声，八岗分工织成交付。
-> 仓库：<https://github.com/zycskylove520/dsh-weave>（默认分支 `main`，当前版本 `0.2.10`）
 
 **本插件来自另一个项目：[engineering-craft 通用 skill](https://github.com/zycskylove520/engineering-craft)。** 那个项目是纯 Markdown、不绑定任何 agent 软件的代码工程规范；**如果你不用 DSH，或想要不依赖 DSH 的版本，请直接使用它**。本仓库是它针对 DeepSeek Harness 的特化实现——把工程纪律做成 DSH 里可调用的工具、面板与多 agent 流水线。
 
