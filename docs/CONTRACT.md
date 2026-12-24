@@ -30,6 +30,8 @@
 | `ec_panel_bind` | 绑定工程根并装入内存广播 | 入参 `{projectRoot, sessionId?}`；成功返回 `{ok:true, projectRoot, stateFileExists:true, state, display, subscribers, ownerSessionId, eventId}`；缺文件 `STATE_MISSING` 且不创建文件；重复绑定幂等 |
 | `ec_panel_update` | 仅发布纯展示信息 | `display` 白名单 `{title?,note?,badge?}`，未知键或空对象 `INVALID_INPUT`；绝不读写 `state.json`，不触发 hook 重读 |
 | `ec_stage` | 阶段/门/岗位/证据/计划/发布/合规 | `query` 返回 `stateFileExists` 等只读视图；`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`（缺文件原子写、已存在 `STATE_EXISTS`）；其余写模式过两道守卫；G1/G2 主控拍板须 `decisionBasis`，G3 须 `command`+`outputDigest`，`go-no-go` 须显式 `approve`/`reject` 与 `decisionBasis`；`compliance` 纯计算不写盘，且要求 `state.plan` 单元全 `done` |
+
+DSH 官方可选插件 Timeline 开启时，织物模式与 `timeline_tree` / `timeline_tasks` / `timeline_pull` 协同：派活单带 `Timeline: tree=<id>; tasks=<ids>`，六执行岗与 G1/G2/G3 映射为任务节点，`state.plan` 与织造面板照常独立维护，互不替代。
 | `ec_artifact` | 交接物模板与结构校验 | `create` 过守卫并登记指针；`validate` 纯读校验不登记指针；`path` 只能落 `.project_memory/tmp/`，越界 `ARTIFACT_OUTSIDE_TMP` |
 | `ec_memory` | 工程记忆建库/五件套/检索/审计 | `init`/`write`/`patch` 过守卫；`query`/`recall`/`audit` 只读；五件套与 `qualityScore ≥60` 语义不变 |
 | `ec_gate_metrics` | GATE-LOG 六字段记录与合规判定 | `record` 过守卫；`list`/`compliance` 只读；落 `.project_memory/tmp/GATE-LOG.md` |

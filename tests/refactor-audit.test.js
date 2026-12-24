@@ -108,3 +108,18 @@ describe('A7 · PLAN 单元状态机械硬门', () => {
     assert.equal(gateComplianceOf(state, log).passed, true)
   })
 })
+
+describe('Timeline 协同 · 织物模式主动维护共享任务树', () => {
+  test('prompt 明确 Timeline 与 state.plan / 织造面板并存且派活单带 tree/tasks 引用', () => {
+    const prompt = readFileSync('src/host/prompt-section.js', 'utf8')
+    for (const term of [
+      'Timeline 协同（硬，官方可选插件）',
+      'timeline_tree(action="start"',
+      'timeline_tasks',
+      'timeline_pull',
+      'Timeline: tree=<id>; tasks=<ids>',
+      '三者并存、互不替代',
+      '主动兼容并协同，不覆盖',
+    ]) assert.ok(prompt.includes(term), `prompt 缺 ${term}`)
+  })
+})
