@@ -1,0 +1,20 @@
+# Runtime state & project memory (per-project, never commit)
+.project_memory/
+.ec-state/
+.weave/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Temp / smoke scripts
+_ec_*.mjs
+ec-smoke-*
+*.tmp
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

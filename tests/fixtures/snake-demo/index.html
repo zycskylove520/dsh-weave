@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇 Web Demo</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="panel">
+    <h1>贪吃蛇</h1>
+    <p class="meta">得分：<span id="score">0</span></p>
+    <!-- 20×20 棋盘，由 app.js 按格数设置画布像素 -->
+    <canvas id="board" width="400" height="400" aria-label="贪吃蛇棋盘"></canvas>
+    <p id="status" class="status">方向键 / WASD 控制，避开墙壁与自身</p>
+    <button id="restart" type="button">重新开始</button>
+  </main>
+  <!-- 零外部依赖：仅加载同目录脚本 -->
+  <script src="./app.js"></script>
+</body>
+</html>

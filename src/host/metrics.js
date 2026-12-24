@@ -1,0 +1,72 @@
+/**
+ * metrics.js —— GATE-LOG 门度量记录/回看（CONTRACT §5.4）。
+ *
+ * 落点 <projectRoot>/.project_memory/tmp/GATE-LOG.md（执行临时产物）。
+ * 六字段：date / stage / gate / outcome / missing / disposition。
+ * 2026-12-05：读写改经 fs-backend，本地与远程标签同构（全异步）。
+ */
+import { safePathWithin, ecError } from './gate-service.js'
+import { joinFor } from './ec-path.js'
+import { MEMORY_DIR_NAME, TMP_DIR } from './memory.js'
+import { backendReadFile, backendWriteFile, backendAppendFile, backendExists, backendMkdir } from './fs-backend.js'
+
+export const GATE_LOG_NAME = 'GATE-LOG.md'
+export const OUTCOMES = Object.freeze(['拦住', '通过', '绕过'])
+
+export function gateLogPathOf(projectRoot) {
+  return joinFor(projectRoot, MEMORY_DIR_NAME, TMP_DIR, GATE_LOG_NAME)
+}
+
+/**
+ * 记录或回看门度量（异步，支持本地/远程）。
+ */
+export async function metricsAction(args) {
+  const action = String(args?.action ?? 'list')
+  const projectRoot = args.projectRoot ?? process.cwd()
+  const root = safePathWithin(projectRoot, projectRoot)
+  if (!root) return { ok: false, error: ecError('INVALID_INPUT', `projectRoot 是空标签：${projectRoot}`, { projectRoot }) }
+  const file = gateLogPathOf(root)
+  const safe = safePathWithin(file, root)
+  if (!safe) return { ok: false, error: ecError('PATH_OUT_OF_ROOT', `日志路径越出项目根：${file}`, { path: file }) }
+
+  if (action === 'record') {
+    if (!['G1', 'G2', 'G3'].includes(args.gate)) {
+      return { ok: false, error: ecError('INVALID_INPUT', `非法门 ${args.gate}`, { gate: args.gate }) }
+    }
+    if (!OUTCOMES.includes(args.outcome)) {
+      return { ok: false, error: ecError('INVALID_INPUT', `非法结果 ${args.outcome}（须为 拦住|通过|绕过）`, { outcome: args.outcome }) }
+    }
+    const at = Date.now()
+    const record = {
+      date: new Date(at).toISOString().slice(0, 10),
+      stage: String(args.stage ?? '').slice(0, 60),
+      gate: args.gate,
+      outcome: args.outcome,
+      missing: String(args.missing ?? '').slice(0, 500),
+      disposition: String(args.disposition ?? '').slice(0, 500),
+    }
+    try {
+      await backendMkdir(root, joinFor(root, MEMORY_DIR_NAME, TMP_DIR))
+      await backendAppendFile(root, safe, JSON.stringify(record) + '\n')
+      return { ok: true, records: [record], truncated: false, status: 'recorded' }
+    } catch (e) {
+      return { ok: false, error: ecError('STORAGE_UNAVAILABLE', `写 GATE-LOG 失败：${e?.message ?? e}`, { path: safe }) }
+    }
+  }
+
+  if (action === 'list') {
+    const limit = Math.max(1, Math.min(Number(args.limit) || 20, 100))
+    if (!(await backendExists(root, safe))) return { ok: true, records: [], truncated: false, status: 'empty', path: safe }
+    let text = ''
+    try { text = await backendReadFile(root, safe) } catch (e) {
+      return { ok: false, error: ecError('STORAGE_UNAVAILABLE', `读 GATE-LOG 失败：${e?.message ?? e}`, { path: safe }) }
+    }
+    const all = text.split('\n').filter(Boolean).map((line) => {
+      try { return JSON.parse(line) } catch { return null }
+    }).filter(Boolean)
+    const tail = all.slice(-limit).reverse()
+    return { ok: true, records: tail, truncated: all.length > tail.length, status: 'listed', path: safe }
+  }
+
+  return { ok: false, error: ecError('INVALID_INPUT', `未知 metrics action ${action}`, { action }) }
+}

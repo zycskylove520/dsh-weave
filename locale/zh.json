@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "title": "一语织物",
+    "description": "吩咐一声，八岗分工织成交付。前台接令、主控统筹六岗协作，阶段门拍板留痕，交接物与工程记忆自动沉淀，交付有据可查。",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": {
+    "title": "织造",
+    "stage": "阶段",
+    "gates": "阶段门",
+    "gatePassed": "已通过",
+    "gatePending": "未通过",
+    "nextRole": "下一岗位",
+    "blockedBy": "阻塞",
+    "missingArtifacts": "缺失交接物",
+    "handoffs": "交接物清单",
+    "plan": "计划",
+    "pipeline": "岗位流水线",
+    "refresh": "重拉快照",
+    "subscribeRoot": "订阅工程根",
+    "unsubscribeRoot": "取消订阅",
+    "subscriptions": "本会话订阅",
+    "subscribeHint": "仅影响本会话（{sid}）；先确认项目根，再以 ec_panel_bind 绑定并由 ⌖ 订阅",
+    "subscribePlaceholder": "本机路径或 @别名:/远端路径",
+    "workspaceCandidate": "工作区候选根",
+    "noSubscription": "本会话尚未订阅工程根，点 ⌖ 订阅或调用 ec_panel_bind",
+    "snapshot": "快照",
+    "loading": "加载中…",
+    "readFailed": "状态读取失败",
+    "notBound": "宿主内存尚未绑定该工程根，请重新绑定",
+    "none": "无",
+    "compliance": "门合规判定",
+    "compliancePass": "通过",
+    "complianceFail": "未通过",
+    "decisionBasis": "主控拍板依据",
+    "memoryUpdated": "记忆已更新",
+    "authority": "拍板方",
+    "parallelHint": "并行 {n} 单元"
+  },
+  "confirm": {
+    "title": "主控拍板",
+    "notice": "默认由主控代行拍板并落盘依据；此处仅展示状态，不弹人工确认卡。",
+    "approve": "确认",
+    "reject": "退回",
+    "goNoGo": "发布 go / no-go"
+  },
+  "roles": {
+    "frontDesk": "前台",
+    "controller": "主控",
+    "product": "产品",
+    "architect": "架构",
+    "developer": "研发",
+    "developerParallel": "研发 ×{n}（并行）",
+    "tester": "测试",
+    "reviewer": "评审",
+    "ops": "运维"
+  },
+  "openPanel": "织造面板"
+}

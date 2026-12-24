@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "title": "Weave",
+    "description": "Speak once, eight roles weave the delivery. The front desk takes your request, the controller coordinates six specialist roles, gate decisions are recorded, and handoffs plus project memory keep every delivery traceable.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": {
+    "title": "Loom",
+    "stage": "Stage",
+    "gates": "Stage gates",
+    "gatePassed": "Passed",
+    "gatePending": "Pending",
+    "nextRole": "Next role",
+    "blockedBy": "blocked by",
+    "missingArtifacts": "Missing handoffs",
+    "handoffs": "Handoffs",
+    "plan": "Plan",
+    "pipeline": "Role pipeline",
+    "refresh": "Reload snapshot",
+    "subscribeRoot": "Subscribe project root",
+    "unsubscribeRoot": "Unsubscribe",
+    "subscriptions": "This session subscriptions",
+    "subscribeHint": "Applies only to this session ({sid}); confirm a root first, bind with ec_panel_bind, then subscribe with ⌖",
+    "subscribePlaceholder": "Local path or @alias:/remote/path",
+    "workspaceCandidate": "Workspace candidate root",
+    "noSubscription": "No project root subscribed in this session; click ⌖ or call ec_panel_bind",
+    "snapshot": "Snapshot",
+    "loading": "Loading…",
+    "readFailed": "Failed to read state",
+    "notBound": "Project root is not bound in host memory; please bind again",
+    "none": "none",
+    "compliance": "Gate compliance",
+    "compliancePass": "Passed",
+    "complianceFail": "Not passed",
+    "decisionBasis": "Recorded decision basis",
+    "memoryUpdated": "Memory updated",
+    "authority": "Decided by",
+    "parallelHint": "{n} units in parallel"
+  },
+  "confirm": {
+    "title": "Controller decision",
+    "notice": "Controller decides with a recorded basis by default; no human confirmation card.",
+    "approve": "Confirm",
+    "reject": "Send back",
+    "goNoGo": "Go / no-go"
+  },
+  "roles": {
+    "frontDesk": "Front Desk",
+    "controller": "Controller",
+    "product": "Product",
+    "architect": "Architect",
+    "developer": "Developer",
+    "developerParallel": "Developer ×{n} (parallel)",
+    "tester": "Tester",
+    "reviewer": "Reviewer",
+    "ops": "Operations"
+  },
+  "openPanel": "Loom panel"
+}

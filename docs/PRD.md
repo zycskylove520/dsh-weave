@@ -1,0 +1,49 @@
+# PRD · 一语织物（Weave）· DSH 工程流程（需求基线）
+
+> 产品交接物。**当前架构基线**：两层八角色（前台 → 主控 + 六执行岗）、主控代行拍板并落盘依据、DSH 原生异步、主控唯一记忆写者、收尾门合规硬判定、宿主零 `.ec-state` 落盘内存投影 + hook 广播 + 面板 SSE 订阅。
+> 权威实现以源码与 `../README.md` / `CONTRACT.md`（单一真相源 `.project_memory/tmp/CONTRACT.md`）为准；本文件只陈述需求与验收标准，不含历史过程记录。
+> **最低版本**：DSH `0.1.2-rc.1+`、Node `>=22.19.0`（与 `package.json` `engines` 及 `dsh.compatibility.dshReleases` 一致）。
+
+## 1. 目标
+
+把 `engineering-craft` 通用 skill 的工程纪律落地为 DSH 特化插件，让主 agent 能始终与用户对话、不被工程执行阻塞，同时保证门、证据、记忆与收尾可审计。
+
+## 2. 用户故事
+
+- 作为用户，我全程只与**前台**对话；前台把工作交给**主控**，我随时可以插话、改需求、问进度，不会被正在跑的任务卡住。
+- 作为用户，我不必逐个拍板 G1/G2/go-no-go；由**主控**代行拍板，但必须把拍板依据落盘可查（可选 `gateAuthority=user` 切回人工确认卡）。
+- 作为维护者，我要求每次任务完成后**工程记忆目录维持最新**，且收尾有二元门合规判定，防止"没过门就宣称完成"。
+- 作为 DSH 用户，我要求远程 SSH/ADB 工程与本地工程同构，面板按 `sessionId` 订阅 SSE 显示真实工程进度、中英文案始终反映真实状态；重启后宿主无遗留绑定，写口以 `PANEL_NOT_BOUND` 硬拒并提示重绑定。
+
+## 3. 范围
+
+- **固定两层八角色**：前台（第 0 岗）→ 后台（主控第 1 岗 + product/architect/developer/tester/reviewer/ops 六执行岗）。DSH 天生支持多 agent 与异步委派，**不做能力分流、不做同步降级**。
+- **前台边界**：只听懂需求、确认项目根（由用户确认后 `ec_panel_bind` 绑定或面板 `⌖` 订阅）、交主控、转述有证据的结论、随时回复；异步问进度（先回一句、异步问询、事件唤醒）；不读改项目文件、不写交接物与记忆、不跑命令/验证/搜索、不弹阻塞提问卡片、不等待/轮询、不越过主控直接派活。
+- **主控三权**：管理六执行岗（岗位间保序、研发岗内条件并行）；完全代行 G1/G2/go-no-go 拍板并落盘 `decisionBasis`；唯一记忆写者（收集全部汇报后先更新记忆目录再向前台汇报，并登记 `memory-updated`）。
+- **工程纪律**：G3 机械要求 TDD 红灯 + 验证证据；交接物落 `.project_memory/tmp/` 并登记指针；PLAN 单元同步进 `state.plan`；建库五件套 + `audit qualityScore ≥ 60`；写码前 `recall` 检索套用。
+- **收尾门合规硬判定**：复用 `.project_memory/tmp/GATE-LOG.md` 六字段，二元核验门覆盖、依据/证据指针、拦住闭合与收尾三项硬判据（门合规 + 两层角色模型 + 主控已更新记忆）。
+- **状态与投影**：唯一真相源 `<projectRoot>/.ec-state/state.json`（远端经 `ctx.subprocess` ssh），宿主侧零 `.ec-state` 落盘；内存投影 `Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + 有界 ring buffer（事件带 `session`）+ `callIds` hook 去重表；写口前置门 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND`，`ec_stage(mode="init-state")` 例外仅过宿主 cwd 守卫以解除新工程死锁（已存在 `STATE_EXISTS` 不覆盖），`ec_panel_bind` 缺文件 `STATE_MISSING` 且不创建文件；6 个工具（4 核心 + 2 面板）均须显式 `projectRoot`。写口成功后由 `tools/post-execute` + `tools/result` 微任务异步重读并按 callId + digest 双重幂等广播；面板按 `sessionId` 订阅 SSE（含 `Last-Event-ID` 会话作用域过滤与断线订阅重建）并渲染多张任务卡，`⌖` 订阅/取消订阅、`⟳` 兜底重拉快照。
+
+## 4. 非目标
+
+- 不做通用 agent 能力检测、同步委派降级与跨软件适配（那是通用 skill 的职责）。
+- 不做工具调用级内核拦截器（门是工具层机械闸门 + 会话头纪律）。
+- 不重实现 DSH 已有的 tools / subagent / slots / subprocess。
+
+## 5. 验收标准（可判定）
+
+| 编号 | 验收标准 | 判定方式 |
+|---|---|---|
+| AC1 | 两层八角色固定，无能力分流字段 | `initialState.roleModel==='two-tier'`、`gateAuthority==='controller'`；`tests/two-tier.test.js` 全绿 |
+| AC2 | 前台只交主控、随时对话、异步问进度、静默轮次 | `promptSection` 每轮注入对应协议；`roles/front-desk` 概念与 `client.js` 层级展示 |
+| AC3 | G1/G2/go-no-go 由主控拍板并落盘依据 | 缺 `decisionBasis` 返回 `NO_DECISION_BASIS`；拍板后 `confirmedBy==='controller'` 且依据落 `state.decisionBasis` |
+| AC4 | 主控唯一记忆写者（审计提示 + 登记） | `ec_stage(mode='memory-updated')` / `/ec memory-updated` 落 `memoryUpdatedByController=true`；`ec_memory` 不机械拦截 |
+| AC5 | 收尾门合规二元判定 | `ec_stage(mode='compliance')`、`ec_gate_metrics(action='compliance')`、`/ec compliance` 三入口一致；缺行/绕过/拦住未闭合/未登记记忆均判不通过 |
+| AC6 | G3 机械硬门 | 无 TDD 红灯报 `TDD_RED_MISSING`，无验证证据报 `VERIFY_MISSING`，否则 `confirmG3` 放行 |
+| AC7 | `STATE_VERSION=1` 无兼容 | 版本不是 1 报 `STORAGE_UNAVAILABLE`；不迁移旧状态 |
+| AC8 | 本地 / 远程同构 + 中英双语 | 远端标签 `@别名:/路径` 与本机路径同构；`locale/zh.json`、`en.json` 展平后与 `src/client/index.js` 内联 DICT 逐键一致 |
+| AC9 | 全量测试与语法检查 | `package.json` `check` 清单全过；`node --test tests/*.test.js` 全绿 |
+
+## 6. 开放问题
+
+无阻塞项。可选 `gateAuthority=user` 作为 DSH 人工确认卡兼容开关，默认关闭（主控拍板）。

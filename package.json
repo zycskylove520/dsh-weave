@@ -1,0 +1,49 @@
+{
+  "name": "@local/dsh-weave",
+  "version": "0.2.10",
+  "private": true,
+  "type": "module",
+  "description": "DSH-specific two-tier eight-role engineering pipeline (Front Desk -> Controller + six execution roles), with controller-held gate decisions, recorded decision basis, sole-writer project memory, and binary close-of-task gate compliance. Project memory persists locally or on remote servers over SSH/ADB.",
+  "exports": {
+    ".": "./src/host/index.js",
+    "./client": "./src/client/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "src",
+    "skill",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.1.2-rc.1"
+  },
+  "scripts": {
+    "check": "node --check src/host/index.js && node --check src/client/index.js && node --check src/host/gate-service.js && node --check src/host/ec-path.js && node --check src/host/rules.js && node --check src/host/tools.js && node --check src/host/command.js && node --check src/host/artifacts.js && node --check src/host/memory.js && node --check src/host/metrics.js && node --check src/host/remote-fs.js && node --check src/host/fs-backend.js && node --check src/host/panel-projection.js && node --check src/host/panel-store.js && node --check src/host/panel-hooks.js && node --check src/host/panel-routes.js && node --check src/host/panel-tools.js && node --check src/host/prompt-section.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.1.2-rc.1+": "compatible"
+      }
+    }
+  }
+}

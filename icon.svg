@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Weave">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="40%" r="72%">
+      <stop offset="0" stop-color="#2d567f"/>
+      <stop offset="0.6" stop-color="#1a3656"/>
+      <stop offset="1" stop-color="#0f1e34"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#eef9ff" stop-opacity="0.72"/>
+      <stop offset="0.4" stop-color="#a9d8ff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#7fc0f5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6f6ff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#7fbceb" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="34" height="34" rx="9" fill="url(#sky)" stroke="#5c8fbe" stroke-opacity="0.45"/>
+
+  <!-- 创世柔光 -->
+  <circle cx="18" cy="15" r="13.5" fill="url(#aura)"/>
+
+  <!-- 神圣几何：三角与双光环 -->
+  <path d="M18 6.4 26.6 21.6H9.4Z" fill="none" stroke="#cfeaff" stroke-opacity="0.42" stroke-width="0.9" stroke-linejoin="round"/>
+  <circle cx="18" cy="14.6" r="8.2" fill="none" stroke="#b6dfff" stroke-opacity="0.32" stroke-width="0.8"/>
+
+  <!-- 八芒微光 -->
+  <g stroke="#dff2ff" stroke-opacity="0.55" stroke-width="0.9" stroke-linecap="round">
+    <path d="M18 3.1v2.2M18 24v2.2M6.8 14.6h2.2M27 14.6h2.2M10.1 6.7l1.6 1.6M24.3 20.9l1.6 1.6M25.9 6.7l-1.6 1.6M11.7 20.9l-1.6 1.6"/>
+  </g>
+
+  <!-- 创世之眼：一语成形 -->
+  <path d="M12.6 14.6q5.4-5 10.8 0-5.4 5-10.8 0Z" fill="#dff2ff" fill-opacity="0.16" stroke="#e6f6ff" stroke-opacity="0.85" stroke-width="1"/>
+  <circle cx="18" cy="14.6" r="2.2" fill="#f4fbff"/>
+
+  <!-- 自光中垂落、织成世界的柔和光束 -->
+  <g fill="none" stroke="url(#silk)" stroke-width="1.25" stroke-linecap="round">
+    <path d="M12.7 23.8c-1 2.6 1.4 4.3 3.4 5.8"/>
+    <path d="M18 23.4c.2 2.6-.2 4.6 0 6.8"/>
+    <path d="M23.3 23.8c1 2.6-1.4 4.3-3.4 5.8"/>
+    <path d="M10.6 29.6c4.4-1.7 10.4-1.7 14.8 0"/>
+  </g>
+</svg>

@@ -1,0 +1,71 @@
+/* style.css —— 贪吃蛇 Web Demo 极简深色样式，零外部依赖 */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b1120;
+  color: #e5e7eb;
+  font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  background: #111827;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+
+.meta {
+  margin: 0;
+  font-size: 16px;
+}
+
+#score {
+  color: #34d399;
+  font-weight: 700;
+}
+
+#board {
+  display: block;
+  border: 2px solid #374151;
+  border-radius: 4px;
+}
+
+.status {
+  margin: 0;
+  min-height: 22px;
+  font-size: 14px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+button {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: #10b981;
+  color: #052e16;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #34d399;
+}
