@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import EcGate, { DEFAULT_GATES, setRoleDefaults, statePathOf } from './gate-service.js'
-import { createPanelStore } from './panel-store.js'
+import { clearSession, createPanelStore } from './panel-store.js'
 import { registerPanelHooks } from './panel-hooks.js'
 import { registerPanelRoutes } from './panel-routes.js'
 import { pendingConfirmOf, recordedDecisionsOf } from './panel-projection.js'
@@ -209,6 +209,16 @@ export function apply(ctx, config) {
 
   // 同源栅栏只保留 sameOriginOk。
   registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceReject: () => false })
+
+  // 插件卸载 / 软件关闭时显式清理全部会话订阅与活跃流；
+  // SSE 断连（切会话）只清流、保留订阅，二者生命周期严格分离。
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => () => {
+      for (const sid of new Set([...store.streams.keys(), ...store.subscriptions.keys()])) {
+        clearSession(store, sid)
+      }
+    }, 'weave: 卸载清理订阅与流')
+  }
 }
 
 /** 供外部查询状态文件路径（测试/排障用）。 */

@@ -6,7 +6,7 @@ import { DOMAIN_CODES, resolveAllowedRoot, statePathOf } from './gate-service.js
 import { metricsAction } from './metrics.js'
 import { backendExists } from './fs-backend.js'
 import {
-  allocateEvent, bindProject, clearSession, guardWrite, hostCwdGuard, warn, writeToSessions,
+  allocateEvent, bindProject, closeSessionStream, guardWrite, hostCwdGuard, warn, writeToSessions,
   refreshFromProject, setSessionSubscriptions, subscribeSession, unsubscribeRoot,
 } from './panel-store.js'
 import { cardOf, pendingConfirmOf, recordedDecisionsOf, replayPlanOf, serializeSseFrame, snapshotOf } from './panel-projection.js'
@@ -166,8 +166,9 @@ export function registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceRejec
           const cleanup = () => {
             if (closed) return
             closed = true
-            // 仅当本流仍是该 sid 的活跃流才清理（代际校验，防旧流关闭误删新流）。
-            if (store.streams.get(sid) === res) clearSession(store, sid)
+            // 仅当本流仍是该 sid 的活跃流才清理活跃流（代际校验，防旧流关闭误删新流）；
+            // 显式订阅保留，切会话回来重连即可恢复面板。
+            if (store.streams.get(sid) === res) closeSessionStream(store, sid)
           }
           // 首帧前注册断连与错误清理，避免建流期间连接中断留下悬挂订阅。
           req.on('close', cleanup)

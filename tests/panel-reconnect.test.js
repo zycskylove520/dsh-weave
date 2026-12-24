@@ -292,7 +292,7 @@ describe('SSE 断线重连订阅重建与增量派生字段', () => {
 
     hs.instances[0].close()
     const subsAfterClose = await call(handler, 'GET', '/api/weave/subscriptions?session=s1')
-    assert.equal(subsAfterClose.json.projectRoots.length, 0, 'SUBS_AFTER_CLOSE=0（AC-12 断连清理）')
+    assert.equal(subsAfterClose.json.projectRoots.length, 1, 'SSE 断连只清活跃流，显式订阅保留（切会话回来可直接恢复面板）')
 
     // 浏览器 EventSource 自动携带 Last-Event-ID 重连
     hs.view.es = null

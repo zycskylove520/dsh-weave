@@ -215,6 +215,16 @@ export function clearSession(store, sessionId) {
   store.streams.delete(sid)
 }
 
+/**
+ * SSE 连接断开时只清理活跃流，保留显式订阅（ec_panel_bind 或 ⌖ 建立）。
+ * 订阅是「会话 ↔ 工程根」的业务关系，不随连接生命周期销毁；
+ * 切到其他会话 >2s 导致 EventSource 关闭后，切回来重连即可从内存订阅直接发首帧快照。
+ */
+export function closeSessionStream(store, sessionId) {
+  const sid = String(sessionId || '').trim()
+  store.streams.delete(sid)
+}
+
 /** 设置 sessionId 的订阅集合（POST /subscriptions action='set'）。 */
 export function setSessionSubscriptions(store, sessionId, projectRoots) {
   const sid = String(sessionId || '').trim()

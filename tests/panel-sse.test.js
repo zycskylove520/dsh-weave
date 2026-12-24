@@ -121,12 +121,12 @@ describe('SSE 与内存订阅管理', () => {
       sessionId: 's1', action: 'unsubscribe', projectRoot: r2,
     })
     assert.deepEqual(unsub.json.projectRoots, [r1])
-    // 三个同 sid 流依次覆盖，按 S1 代际校验只有末尾活跃流关闭时才清理订阅。
+    // 三个同 sid 流依次覆盖，按 S1 代际校验只有末尾活跃流关闭时清理活跃流；显式订阅保留。
     stale.close()
     replay.close()
     stream.close()
     const afterClose = await call(handler, 'GET', '/api/weave/subscriptions?session=s1')
-    assert.deepEqual(afterClose.json.projectRoots, [], '断连后清理该 sid 全部订阅')
+    assert.deepEqual(afterClose.json.projectRoots, [r1], '断连后仅清流，未取消的订阅保留')
     const cwdState = join(process.cwd(), '.ec-state')
     assert.equal(existsSync(cwdState) && readdirSync(cwdState).includes('session-roots.json'), false)
   })
@@ -366,7 +366,7 @@ describe('多会话 SSE 隔离与健壮性（AUD-M3/M2/S1/S9/AUD-S14）', () => 
     assert.deepEqual([...(store.subscriptions.get('sA') || [])], [r])
     fresh.error(new Error('boom'))
     assert.equal(store.streams.has('sA'), false, 'res error 应清理该 sid')
-    assert.equal(store.subscriptions.has('sA'), false)
+    assert.equal(store.subscriptions.has('sA'), true, 'res.error 仅清流，显式订阅保留')
   })
 
   test('S9/AUD-N2 超 1MB 请求体返回 413 且不再 destroy 后继续 sendJson', async () => {

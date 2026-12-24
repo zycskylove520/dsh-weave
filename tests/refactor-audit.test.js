@@ -133,6 +133,27 @@ describe('适用范围 · 非代码消息不触发工程入口', () => {
   })
 })
 
+describe('SSE 断连 · 订阅与连接生命周期解耦', () => {
+  test('SSE 关闭只清理活跃流，保留显式订阅；重连首帧快照仍能渲染该会话卡片', async () => {
+    const { bindProject, createPanelStore, closeSessionStream } = await import('../src/host/panel-store.js')
+    const { snapshotOf } = await import('../src/host/panel-projection.js')
+    const { default: EcGate, initialState } = await import('../src/host/gate-service.js')
+    const { backendWriteFile } = await import('../src/host/fs-backend.js')
+    const root = freshRoot('stream-close')
+    const gate = new EcGate()
+    await backendWriteFile(root, `${root}\\.ec-state\\state.json`, JSON.stringify(initialState(root)))
+    const store = createPanelStore()
+    assert.equal((await bindProject(store, gate, root, 'owner-sid')).ok, true)
+    store.streams.set('owner-sid', { write() {} })
+    closeSessionStream(store, 'owner-sid')
+    assert.equal(store.streams.has('owner-sid'), false, '活跃流应被清理')
+    assert.ok(store.subscriptions.get('owner-sid')?.has(root), '显式订阅不得随 SSE 断连丢失')
+    assert.equal(snapshotOf(store, 'owner-sid').cards.length, 1, '重连首帧快照应含该会话卡片')
+    assert.equal(snapshotOf(store, 'other-sid').cards.length, 0, '其他会话依然隔离')
+    cleanRoot(root)
+  })
+})
+
 describe('面板订阅 · SSE 断连后自动恢复', () => {
   test('clearSession 断开 SSE 后，客户端 action:set 用内存订阅意图重建，且不牵连其他会话', async () => {
     const { bindProject, createPanelStore, clearSession, setSessionSubscriptions } = await import('../src/host/panel-store.js')

@@ -56,7 +56,7 @@
 
 - **首帧 `snapshot`**：`{type:'snapshot', session, cards: SnapshotCard[], at}`；`SnapshotCard = {projectRoot, state, display, stateFileExists:true, nextRole, mode, parallelRoles, pendingConfirm, recordedDecisions, gateCompliance}`，只含该会话订阅的工程根（通常 1 张，可多张）。
 - **`state` / `display` / `subscribed`**：`state` 事件携带完整 `card: SnapshotCard`（含派生字段，client 增量合并无需 `⟳`）；`state`/`display` 仅推给 `binding.subscribers` 中的会话；`subscribed` 为会话级事件，只发目标 `sid` 活跃流，携带 `{type:'subscribed', session, projectRoots, eventId, at}`。任一事件不向未订阅该根的会话透出工程状态。
-- **`Last-Event-ID`**：浏览器 `EventSource` 重连自动携带；`replayPlanOf` 第 4 参数 `{sessionId, subscribedRoots}` 按会话与订阅根过滤，有效 ID 只补发 `id > lastEventId` 且属于该会话订阅根的事件（补发为空发 `: replay-complete\n\n`）；过期/未知 ID（含进程重启后旧 ID）先下发完整 `snapshot` 全量重同步。client `es.onopen` 调 `restoreSubscriptions`（`action:'set'`）重建断连清空的内存订阅；`req.on('close')` 仅在本流仍为活跃流（代际校验）时清理该 `sessionId` 全部订阅与 subscriber，不落盘。
+- **`Last-Event-ID`**：浏览器 `EventSource` 重连自动携带；`replayPlanOf` 第 4 参数 `{sessionId, subscribedRoots}` 按会话与订阅根过滤，有效 ID 只补发 `id > lastEventId` 且属于该会话订阅根的事件（补发为空发 `: replay-complete\n\n`）；过期/未知 ID（含进程重启后旧 ID）先下发完整 `snapshot` 全量重同步。client `es.onopen` 调 `restoreSubscriptions`（`action:'set'`）幂等重建订阅。**订阅与连接生命周期解耦**：`req.on('close')` 仅在本流仍为活跃流（代际校验）时调 `closeSessionStream` 清理该流，**保留显式订阅**，因此切到其他会话 >2s 再切回时重连首帧快照直接恢复面板；显式取消订阅（`⌖`）才删订阅；宿主插件卸载 / 软件关闭时由 `apply` 的 disposer 调 `clearSession` 清理全部订阅与流，不落盘。
 
 ## 5. Hook 与真实宿主契约
 
