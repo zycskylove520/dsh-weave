@@ -36,7 +36,7 @@ Weave separates **conversation from execution**, breaks execution into a **hando
 flowchart TB
     You["You · one request"] --> FD
 
-    subgraph Front["Role 0 · Front Desk (always conversational)"]
+    subgraph Front["Role 0 · Front Desk"]
         FD["Takes the request · confirms project root via choice card<br/>Relays progress and evidenced conclusions · asks on behalf of backend"]
     end
 
@@ -45,24 +45,24 @@ flowchart TB
         subgraph Roles["Six execution roles · ordered by handoff dependencies"]
             P["Product"] --> A["Architect"] --> D["Developer"] --> T["Tester"] --> R["Reviewer"] --> O["Ops"]
         end
-        G1{{"G1 · Acceptance"}}
-        G2{{"G2 · Design"}}
-        G3{{"G3 · Verification"}}
+        G1["G1 · Acceptance"]
+        G2["G2 · Design"]
+        G3["G3 · Verification"]
         CT --> P
         O --> CT
         P -.-> G1
         A -.-> G2
         T -.-> G3
-        CT -. decides with basis .-> G1
-        CT -. decides with basis .-> G2
+        CT -->|decides with basis| G1
+        CT -->|decides with basis| G2
     end
 
     FD -->|async delegation| CT
     CT -->|evidenced results| FD
     FD --> You
 
-    CT --> MEM[("Project Memory<br/>conventions · decisions · history")]
-    MEM -. "reused next session" .-> FD
+    CT --> MEM["Project Memory<br/>conventions · decisions · history"]
+    MEM -->|reused next session| FD
     CT -->|writes automatically| PANEL["Loom Panel<br/>stage · gates · next role"]
 ```
 
