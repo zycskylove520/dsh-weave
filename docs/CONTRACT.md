@@ -1,7 +1,7 @@
 # CONTRACT · 宿主零落盘内存投影 + 面板 SSE 绑定（接口契约总览）
 
 > **单一真相源**：`.project_memory/tmp/CONTRACT.md`（第 3 岗·架构交接物，G2 主控拍板依据落 `.project_memory/tmp/ADR.md`）。本文件是面向使用者的契约总览，逐字段签名、事实等级索引与 CT-U 状态表以该契约为准，本文不复制过期细节。
-> **最低版本**：DSH `0.1.2-rc.1+`、Node `>=22.19.0`（与 `package.json` `engines` 及 `dsh.compatibility.dshReleases` 一致）。
+> **最低版本**：DSH `>=0.4.0-alpha.1`、Node `>=22.19.0`（与 `package.json` `engines` 一致；不做旧版本兼容）。
 > **边界声明**：本篇管本插件的外部接口与错误语义概览（Agent 工具、HTTP/SSE 路由、内存投影、hook 广播、真实宿主契约与 Client 契约）；不管内部实现算法（见 `.project_memory/tmp/ADR.md`）、不重复 PRD 验收条目（见 `.project_memory/tmp/PRD.md`）。
 
 ---
@@ -59,7 +59,7 @@
 ## 5. Hook 与真实宿主契约
 
 - **Hook**：`tools/post-execute` 为 waterfall `(exec, result, next)`，须 `return next()`，成功后 `Promise.resolve().then(...)` 微任务异步调度 `refreshFromProject`；`tools/result` 为 emit `(exec, result)` 兜底，以 `store.callIds`（`call:${exec.callId}`）+ `state.json` 内容摘要双重幂等去重。`refreshFromProject` 未绑定或摘要未变不广播，读失败只写有界内存告警、不阻断工具原结果。
-- **`systemPrompt.section`**：`{name:'weave', order:5010, text:()=>renderPromptSection(store)}`；未绑定时只输出重绑定红线，正则不含 `阶段=|G1 |G2 |G3 `，不注入阶段数字。
+- **`systemPrompt.section`**：由 `@local/dsh-weave/preset` 在织物模式作用域注册 `{name:'weave', order:10300, text:()=>renderWeaveModeSection(store)}`（排在 DSH 内置 `DEPLOYMENT_PERSONA_SUFFIX=10200` 之后，避免紧贴 `MCP_SERVERS=3100` 描述被误判为工具说明）；无绑定首轮即输出完整入口序列、系统级优先级声明、前台禁止工具清单与两层八角色纪律，无需任何触发口令。
 - **其它宿主依赖**：`ctx.get('subprocess')` 远端驱动、`sameOriginOk`/`fenceReject` 同源认证、`workspaceRegistry.list()` 仅作 `⌖` 候选项提示。
 
 ## 6. Client 契约与 slot

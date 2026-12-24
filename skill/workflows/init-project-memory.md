@@ -1,6 +1,6 @@
-# 编排：工程记忆主线（「开始工程」入口）
+# 编排：工程记忆主线（织物模式入口）
 
-> 适用：项目根已由用户确认并经 `ec_panel_bind` 绑定之后的建库/读库操作。前置根确认见 `workflows/start-engineering.md`。
+> 适用：项目根已由用户确认并经 `ec_panel_bind` 绑定之后的建库/读库操作。前置根确认见 `workflows/weave-mode-entry.md`。
 
 ## 前置红线（与 `SKILL.md` §五 常驻版一致）
 

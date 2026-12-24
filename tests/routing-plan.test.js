@@ -1,6 +1,6 @@
 /**
  * tests/routing-plan.test.js —— 回归测试（session-b820e44d 后续需求）：
- *  1. 「开始工程」路由提示：有代码无记忆库 → 直接建库不问；空目录/已有记忆库 → 才问用户。
+ *  1. 织物模式首轮入口（零口令）：有代码无记忆库 → 直接建库不问；空目录/已有记忆库 → 才问用户。
  *  2. state.plan 写入口：ec_stage(mode=plan) / setPlan / /ec plan 能把单元落进 state.plan。
  *
  * 历史缺口：state.plan 初始 []，全项目没有任何入口新增单元——update() 只能 find 已存在
@@ -13,42 +13,44 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import EcGate, { statePathOf, resolveAllowedRoot } from '../src/host/gate-service.js'
-import { createFixture, promptOf } from './helpers.js'
+import { createWeaveFixture, weavePromptOf } from './weave-fixture.js'
 
-const fixture = createFixture()
+const fixture = createWeaveFixture()
 const byName = fixture.autoByName
 const runEcCommand = fixture.runEcCommand
 const madeRoots = []
 const freshRoot = () => { const r = mkdtempSync(join(tmpdir(), 'ec-routeplan-')); madeRoots.push(r); return r }
 after(() => { for (const r of madeRoots) { try { rmSync(r, { recursive: true, force: true }) } catch { /* noop */ } } })
 
-describe('需求1：「开始工程」路由提示', () => {
+describe('需求1：织物模式首轮入口（零口令）', () => {
   const g = new EcGate()
   test('promptSection 明确写出：有代码无记忆库直接建库、不问用户', async () => {
     const root = freshRoot()
-    const prompt = promptOf(root)
-    assert.ok(prompt.includes('开始工程'), prompt)
-    assert.ok(/不要询问|直接/.test(prompt), `缺"直接建库不问"纪律：${prompt}`)
+    const prompt = weavePromptOf(root)
+    assert.ok(prompt.includes('织物模式已启用'), prompt)
+    assert.ok(/不再询问|直接/.test(prompt), `缺"直接建库不问"纪律：${prompt}`)
     assert.ok(/已有项目代码.*没有 \.project_memory/.test(prompt), `缺"有代码无记忆库"分支：${prompt}`)
   })
   test('promptSection 明确写出：空目录 / 已有记忆库才询问用户', async () => {
     const root = freshRoot()
-    const prompt = promptOf(root)
+    const prompt = weavePromptOf(root)
     assert.ok(/目录是空的.*才问用户/.test(prompt), `缺"空目录才问"分支：${prompt}`)
     assert.ok(/已有 \.project_memory.*才问用户/.test(prompt), `缺"已有记忆库才问"分支：${prompt}`)
   })
-  test('未绑定工程根：只输出重绑定红线，零阶段/门数字', async () => {
-    const prompt = promptOf(null)
-    assert.match(prompt, /重绑定红线/)
+  test('未绑定工程根：注入织物模式首轮入口与两层八角色，零已绑定阶段数字', async () => {
+    const prompt = weavePromptOf(null)
+    assert.match(prompt, /织物模式已启用/)
+    assert.match(prompt, /宿主内存尚未绑定任何工程根/)
     assert.match(prompt, /ec_panel_bind|⌖/)
-    assert.equal(/阶段=|G1 |G2 |G3 /.test(prompt), false)
+    assert.match(prompt, /两层八角色/)
+    assert.equal(/阶段=|流程：/.test(prompt), false)
   })
-  test('已确认项目根的路由也声明"两段式/前置"时序，避免误读成连目录都不问', async () => {
+  test('首轮入口声明"两段式/前置"时序，避免误读成连目录都不问', async () => {
     const root = freshRoot()
-    const prompt = promptOf(root)
+    const prompt = weavePromptOf(root)
     assert.ok(/两段式/.test(prompt), `缺两段式声明：${prompt}`)
-    assert.ok(/项目根确认.*强制前置|强制前置.*项目根确认/.test(prompt), `缺前置声明：${prompt}`)
-    assert.ok(/不可省略|不可被"直接建库"绕过/.test(prompt), prompt)
+    assert.ok(/确认项目根.*强制前置|强制前置.*确认项目根/.test(prompt), `缺前置声明：${prompt}`)
+    assert.ok(/不可省略|用户确认前不得写任何文件/.test(prompt), prompt)
   })
 })
 
@@ -127,7 +129,7 @@ describe('需求2：state.plan 写入口', () => {
 
   test('promptSection 写清：写完 PLAN.md 必须调 ec_stage(mode=plan) 同步 state', async () => {
     const root = freshRoot()
-    const prompt = promptOf(root)
+    const prompt = weavePromptOf(root)
     assert.ok(/PLAN 单元同步/.test(prompt), prompt)
     assert.ok(/ec_stage\(mode="plan"/.test(prompt), `缺 mode=plan 指引：${prompt}`)
   })

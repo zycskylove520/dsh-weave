@@ -12,7 +12,7 @@ import EcGate, { statePathOf } from '../src/host/gate-service.js'
 import { registerPanelRoutes } from '../src/host/panel-routes.js'
 import { createPanelStore } from '../src/host/panel-store.js'
 import { replayPlanOf } from '../src/host/panel-projection.js'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 
 const roots = []
 const freshRoot = () => {

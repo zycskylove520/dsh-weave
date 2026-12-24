@@ -1,13 +1,13 @@
 ---
 name: weave-dsh
-description: "DSH 专用分层代码工程规范与工程记忆（代码任务专用）。「开始工程」或写代码/改 bug/调试/重构/审查代码时触发。收到即：固定两层八角色（前台 → 主控 + 六执行岗），前台只把工作交主控并随时与你对话，主控代行 G1/G2/go-no-go 拍板并落盘依据、作为唯一记忆写者并登记记忆更新，收尾做门合规二元硬判定；通过 6 个工具（ec_stage / ec_artifact / ec_memory / ec_gate_metrics / ec_panel_bind / ec_panel_update）与 /ec 命令落实。正文按导航按需读取，不随本文件全部加载。"
+description: "DSH 织物模式（weave preset）专用分层代码工程规范与工程记忆。仅在新会话切换到「织物模式」后由 @local/dsh-weave/preset 的 systemPrompt.section 注入，无需任何触发口令：固定两层八角色（前台 → 主控 + 六执行岗），前台只把工作交主控并随时与你对话，主控代行 G1/G2/go-no-go 拍板并落盘依据、作为唯一记忆写者并登记记忆更新，收尾做门合规二元硬判定；通过 6 个工具（ec_stage / ec_artifact / ec_memory / ec_gate_metrics / ec_panel_bind / ec_panel_update）与 /ec 命令落实。正文按导航按需读取，不随本文件全部加载。"
 ---
 
-# DSH 工程规范（weave-dsh）
+# DSH 工程规范（weave-dsh · 织物模式）
 
 本 skill 随 `@local/dsh-weave` 插件内嵌，**完全自包含、不依赖任何外部 skill**。6 个宿主工具（`ec_stage` / `ec_artifact` / `ec_memory` / `ec_gate_metrics` 四个核心 + `ec_panel_bind` / `ec_panel_update` 两个面板）与 `/ec` 命令落实全部规范，全部显式传 `projectRoot`；状态唯一真相源为 `<项目根>/.ec-state/state.json`，宿主侧零 `.ec-state` 落盘，只维护易失内存投影并由双 hook 微任务异步 + `callId`/digest 双重幂等广播经 SSE 推给面板。写口守卫 `HOST_CWD_WRITE_BLOCKED` → `PANEL_NOT_BOUND` 强制「先确认项目根 → `ec_stage(mode="init-state")` 初始化（若缺 `state.json`）→ `ec_panel_bind` 绑定 → 其余写口」。
 
-> 触发口令：**「开始工程」**（精确四个字）；日常写代码、改 bug、调试、重构、审查代码同样适用。
+> 唯一入口：**织物模式**（Agent preset `weave`）。新会话从「标准模式」切到「织物模式」后自动生效，无需任何触发口令；按 `workflows/weave-mode-entry.md` 进入。
 
 ---
 
@@ -22,7 +22,7 @@ description: "DSH 专用分层代码工程规范与工程记忆（代码任务�
 |---|---|---|
 | 核心规范 | `core/` | 进入对应工程阶段时：`gates.md` / `memory.md` / `artifacts.md` / `evidence.md` / `red-lines.md` / `commands.md` |
 | 角色约束 | `roles/` | 八角色各一篇，文件名即角色：`front-desk.md` / `controller.md` / `product.md` / `architect.md` / `developer.md` / `tester.md` / `reviewer.md` / `ops.md` |
-| 编排流程 | `workflows/` | 具体任务类型：`start-engineering.md` / `front-controller-mode.md` / `feature.md` / `bugfix.md` / `refactor.md` / `investigate.md` / `init-project-memory.md` / `parallel.md` |
+| 编排流程 | `workflows/` | 具体任务类型：`weave-mode-entry.md` / `front-controller-mode.md` / `feature.md` / `bugfix.md` / `refactor.md` / `investigate.md` / `init-project-memory.md` / `parallel.md` |
 | 横切专题 | `topics/` | 涉及安全/性能/并发/API设计/重构时叠加 |
 | 语言规范 | `languages/` | **识别到项目主语言后、写任何代码前必读对应一篇** |
 
@@ -72,7 +72,7 @@ description: "DSH 专用分层代码工程规范与工程记忆（代码任务�
 10. **TDD 硬前置**：写新增逻辑或修 bug 的生产代码前，先写失败测试、看到它真的失败并调 `ec_stage(mode="tdd", failingTest, outputDigest)` 记红灯，才写实现；改完调 `mode="green"`。行为保持型重构走基线绿等价路径，任何改动仍须落验证证据。
 11. **证据先于断言**：宣称完成前必须真实跑命令并落证据；"应该能过/上次跑过/agent 说成功/我有信心"都不算。
 12. **两层边界硬约束**：前台只把工作交主控、随时与用户对话，不读改项目文件、不写交接物与记忆、不跑命令/验证、不弹阻塞提问卡片、不等待轮询、不越过主控直接派活；用 DSH 原生异步委派（立即返回 + 完成通知自动唤醒），异步问进度，静默轮次输出 `NO_REPLY`。
-13. **绑定优先、`init-state` 死锁解除与错误语义**：先确认项目根 → 若 `<root>/.ec-state/state.json` 缺失则先 `ec_stage(mode="init-state", projectRoot)` 原子创建初始状态 → `ec_panel_bind(projectRoot)` 绑定（或面板 `⌖` 订阅）→ 宿主内存投影 + hook 广播 → SSE 推送。`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`、不依赖内存绑定、不创建宿主文件，已存在返回 `STATE_EXISTS` 不覆盖；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件；宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；其余写口在宿主内存无绑定时硬拒 `PANEL_NOT_BOUND` 且不写任何文件（只读/纯计算口 `query`/`next-role`/`compliance`/`validate`/`list`/`recall`/`audit` 不受此限，`compliance` 与 `validate` 为纯读/纯计算不写盘）。重启后由「prompt 重绑定红线 + `PANEL_NOT_BOUND`」双重兜底，须重新绑定，不依赖用户必须重说「开始工程」。
+13. **绑定优先、`init-state` 死锁解除与错误语义**：先确认项目根 → 若 `<root>/.ec-state/state.json` 缺失则先 `ec_stage(mode="init-state", projectRoot)` 原子创建初始状态 → `ec_panel_bind(projectRoot)` 绑定（或面板 `⌖` 订阅）→ 宿主内存投影 + hook 广播 → SSE 推送。`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`、不依赖内存绑定、不创建宿主文件，已存在返回 `STATE_EXISTS` 不覆盖；`ec_panel_bind` 缺文件返回 `STATE_MISSING` 且不创建任何文件；宿主 cwd/profile 路径一律 `HOST_CWD_WRITE_BLOCKED`；其余写口在宿主内存无绑定时硬拒 `PANEL_NOT_BOUND` 且不写任何文件（只读/纯计算口 `query`/`next-role`/`compliance`/`validate`/`list`/`recall`/`audit` 不受此限，`compliance` 与 `validate` 为纯读/纯计算不写盘）。重启后由「织物模式首轮入口 + `PANEL_NOT_BOUND`」双重兜底，须重新绑定，无需任何触发口令。
 14. **每次任务完成后更新工程记忆 + 收尾门合规**：主控是唯一记忆写者，收集全部汇报后先更新 `.project_memory/` 至最新、调 `ec_stage(mode="memory-updated")` 登记，再做 `ec_stage(mode="compliance")` 二元判定；收尾三项硬判据（门合规 + 两层角色模型 + 主控已更新记忆）全真才可宣称完成。项目根确认前"不得写任何文件"的红线优先。
 
 ### 4.1 反合理化红线（出现即视为违规，停下按正规流程走）
@@ -87,9 +87,9 @@ description: "DSH 专用分层代码工程规范与工程记忆（代码任务�
 8. "前台顺手做了算了" → 违反两层边界，必须交主控
 9. "主控说拍板了" → 必须落盘 `decisionBasis` 依据指针，无依据不得放行下游
 
-## 五、工程记忆主线（「开始工程」专用）
+## 五、工程记忆主线（织物模式入口）
 
-收到「开始工程」→ 按 `workflows/start-engineering.md` 与 `workflows/init-project-memory.md` 执行：先强制前置询问项目根，确认前不写任何文件；确认后按「`ec_panel_bind` → `STATE_MISSING` 则 `ec_stage(mode="init-state")` → 再 `ec_panel_bind`（或面板 `⌖` 订阅）」顺序解除新工程死锁；绑定后宿主内存投影生效、写口广播经 SSE 推送，有代码无记忆直接建库（init→通读源码→五件套落盘→`ec_memory audit` ≥60），空目录/已有记忆才问下一步。
+织物模式首轮直说需求即按 `workflows/weave-mode-entry.md` 与 `workflows/init-project-memory.md` 执行：先强制前置询问项目根，确认前不写任何文件；确认后若缺 `state.json` 先 `ec_stage(mode="init-state", projectRoot)` 原子创建，再 `ec_panel_bind(projectRoot)`（或面板 `⌖` 订阅）解除新工程死锁；绑定后宿主内存投影生效、写口广播经 SSE 推送，有代码无记忆直接建库（init→通读源码→五件套落盘→`ec_memory audit` ≥60），空目录/已有记忆才问下一步。
 
 **每次任务完成后必更新工程记忆目录**（P0 第 14 条）：主控刷新 `status.md`、核对 `INDEX.md` 指针、规范/决策变化写回职责目录并标日期带证据、问题进 `open-questions.md`；无规范变更也不跳过。建库初始落盘由单一承接 agent 独占、主控核验。
 

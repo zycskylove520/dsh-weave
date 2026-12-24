@@ -20,19 +20,19 @@ Brings Weave discipline into DeepSeek Harness: fixed two-tier eight-role model, 
 
 ## Installation
 
-Requires DSH `0.1.2-rc.1+` and Node `>=22.19.0` (matching `package.json` `engines` and `dsh.compatibility.dshReleases`).
+Requires DSH `>=0.4.0-alpha.1` and Node `>=22.19.0` (matching `package.json` `engines`; no backward compatibility with older DSH releases).
 
 1. Clone: `git clone https://github.com/zycskylove520/dsh-weave.git`
 2. DSH → Settings → Plugins → Add plugin → select the repository directory.
-3. Enable `@local/dsh-weave`.
+3. Enable `@local/dsh-weave`, then switch the mode chip in a **new session** from "Standard" to "Weave" (Agent preset `weave`).
 
-A single host row plus `dsh.client` declaration mounts the browser half automatically, providing **6 `ec_*` tools** (4 core + 2 panel; all require an explicit `projectRoot`). **The single source of truth is `<projectRoot>/.ec-state/state.json`** (remote `@alias:/...` read/write via `ctx.subprocess` ssh, isomorphic with local paths). The host keeps **zero `.ec-state` files on disk**, only a volatile in-memory projection (`Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + bounded ring buffer + `callIds` hook dedupe table), broadcast via hooks and SSE to the panel.
+The Host base (`weaveRuntime`, hooks, HTTP/SSE) plus the `preset-weave` declaration mount **6 `ec_*` tools** (4 core + 2 panel; all require an explicit `projectRoot`), `/ec` and `systemPrompt.section` only in the Weave preset scope; Standard mode gets none of them. **The single source of truth is `<projectRoot>/.ec-state/state.json`** (remote `@alias:/...` read/write via `ctx.subprocess` ssh, isomorphic with local paths). The host keeps **zero `.ec-state` files on disk**, only a volatile in-memory projection (`Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + bounded ring buffer + `callIds` hook dedupe table), broadcast via hooks and SSE to the panel.
 
 ## Three usage scenarios
 
 ### 1. First run (empty project)
 
-Say "开始工程" ("start engineering") plus what you want to build. **The first step always asks one mandatory question**: whether to build in `<current session directory>` (default candidate is the session directory, never the DSH profile directory), before any directory state inspection. After you confirm or give another path, if `<root>/.ec-state/state.json` does not exist yet, call `ec_stage(mode="init-state", projectRoot)` to atomically initialize it (only the host cwd guard applies; no memory binding needed; returns `STATE_EXISTS` without overwriting if present), then `ec_panel_bind` to bind the root (or click `⌖` in the panel). All `ec_*` tools take that confirmed `projectRoot` explicitly; the host writes no `.ec-state` files. Only after binding does the two-part routing branch below apply.
+In a new session switched to "Weave" mode, simply state what you want to build — no trigger phrase. **The first step always asks one mandatory question**: whether to build in `<current session directory>` (default candidate is the session directory, never the DSH profile directory), before any directory state inspection. After you confirm or give another path, if `<root>/.ec-state/state.json` does not exist yet, call `ec_stage(mode="init-state", projectRoot)` to atomically initialize it (only the host cwd guard applies; no memory binding needed; returns `STATE_EXISTS` without overwriting if present), then `ec_panel_bind` to bind the root (or click `⌖` in the panel). All `ec_*` tools take that confirmed `projectRoot` explicitly; the host writes no `.ec-state` files. Only after binding does the two-part routing branch below apply.
 
 ### 2. Joining an existing project
 
@@ -43,7 +43,7 @@ Say "开始工程" ("start engineering") plus what you want to build. **The firs
 
 ### 3. Next time
 
-No need to restate background. Say "开始工程" plus the new requirement; read existing memory and continue. Long-term convention changes are written back to the spec layer automatically.
+No need to restate background. State the new requirement in a Weave-mode session; read existing memory and continue. Long-term convention changes are written back to the spec layer automatically.
 
 ## How it works
 

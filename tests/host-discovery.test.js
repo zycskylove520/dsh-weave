@@ -16,7 +16,7 @@ delete process.env.DSH_HOST_MODULES
 process.execPath = REAL_EXE
 
 const mod = await import('../src/host/index.js')
-const { createFixture } = await import('./helpers.js')
+const { createWeaveFixture } = await import('./weave-fixture.js')
 
 after(() => { process.execPath = originalExecPath })
 
@@ -47,26 +47,23 @@ describe('真实 Electron 宿主树发现', () => {
     assert.equal(typeof dtMod?.defineTool, 'function', '应从真实宿主树加载 defineTool')
   })
 
-  test('无 DSH_HOST_MODULES 时 apply 经真实宿主 defineTool 注册全部 6 个工具且无跳过日志', () => {
-    const { tools } = createFixture()
-    const registered = []
+  test('无 DSH_HOST_MODULES 时 preset 作用域经真实宿主 defineTool 注册全部 6 个工具且无跳过日志', () => {
     const errors = []
     const originalError = console.error
     console.error = (...args) => errors.push(args.map(String).join(' '))
+    let fixture
     try {
-      const ctx = {
-        tools: { register(tool) { registered.push(tool) } },
-        webServer: { register() {} },
-        effect(fn) { fn() },
-        get() { return undefined },
-      }
-      assert.doesNotThrow(() => mod.apply(ctx, {}))
+      fixture = createWeaveFixture()
+      assert.equal(typeof fixture.runtime.defineTool, 'function', 'Host 基座应从 execPath 推导真实宿主 defineTool')
     } finally {
       console.error = originalError
     }
     assert.deepEqual(errors, [], '不得出现未找到 defineTool 的跳过日志')
-    assert.deepEqual(registered.map((t) => t.name).sort(), tools.map((s) => s.name).sort())
-    assert.ok(registered.some((t) => t.name === 'ec_panel_bind'))
-    assert.ok(registered.some((t) => t.name === 'ec_panel_update'))
+    assert.equal(fixture.hostRegistered.tools.length, 0, 'Host 纯基座零工具')
+    assert.deepEqual(fixture.tools.map((t) => t.name).sort(), [
+      'ec_artifact', 'ec_gate_metrics', 'ec_memory', 'ec_panel_bind', 'ec_panel_update', 'ec_stage',
+    ])
+    assert.ok(fixture.tools.some((t) => t.name === 'ec_panel_bind'))
+    assert.ok(fixture.tools.some((t) => t.name === 'ec_panel_update'))
   })
 })

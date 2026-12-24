@@ -15,7 +15,7 @@
 
 ## 该读规范
 
-`SKILL.md` §2.1 / P0 第 4/9 条 / §4.1 · `core/artifacts.md` / `core/gates.md` / `core/evidence.md` · `workflows/feature.md` 第 1–2 步 · `workflows/start-engineering.md`（项目根由第 0 岗前台确认，建库归执行侧）。
+`SKILL.md` §2.1 / P0 第 4/9 条 / §4.1 · `core/artifacts.md` / `core/gates.md` / `core/evidence.md` · `workflows/feature.md` 第 1–2 步 · `workflows/weave-mode-entry.md`（项目根由第 0 岗前台确认，建库归执行侧）。
 
 ## 派活要点
 

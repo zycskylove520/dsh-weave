@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { nextRole, DEFAULT_PIPELINE } from '../src/host/rules.js'
 import EcGate, { getRoleDefaults, setRoleDefaults } from '../src/host/gate-service.js'
 import { apply } from '../src/host/index.js'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 
 /** 让 nextRole 推进到 developer 的交接物快照（plan 尚未落盘）。 */
 const DEV_ARTIFACTS = Object.freeze({
@@ -120,7 +120,7 @@ describe('形态 B 透传 · gate-service / ec_stage / /ec', () => {
   const madeRoots = []
   const freshRoot = () => { const r = mkdtempSync(join(tmpdir(), 'ec-parallel-')); madeRoots.push(r); return r }
   after(() => { for (const r of madeRoots) { try { rmSync(r, { recursive: true, force: true }) } catch { /* 清理失败不影响测试结论 */ } } })
-  const fixture = createFixture()
+  const fixture = createWeaveFixture()
   const tool = fixture.autoByName.ec_stage
   const runEcCommand = fixture.runEcCommand
 

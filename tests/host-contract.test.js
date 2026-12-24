@@ -1,5 +1,6 @@
 /**
- * tests/host-contract.test.js —— ⑥ 真实宿主契约：SystemPrompt.section + defineTool 编译全部 6 spec。
+ * tests/host-contract.test.js —— 真实宿主契约：SystemPrompt.section + defineTool 编译全部 6 spec。
+ * 织物模式唯一拓扑：Host 纯基座、preset 作用域独占 6 工具与 prompt section。
  */
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,12 +13,12 @@ const { defineTool } = await import(pathToFileURL(`${HOST_MODULES}/dsh-tools/lib
 const { SystemPrompt, TOOL_ORDER_REST, renderPrompt } = await import(pathToFileURL(`${HOST_MODULES}/dsh-system-prompt/lib/index.js`).href)
 const { Context } = await import(pathToFileURL(`${HOST_MODULES}/cordis/lib/index.js`).href)
 const { apply } = await import('../src/host/index.js')
-const { createFixture } = await import('./helpers.js')
+const { createWeaveFixture } = await import('./weave-fixture.js')
 const { createPanelStore } = await import('../src/host/panel-store.js')
-const { renderPromptSection } = await import('../src/host/prompt-section.js')
+const { renderWeaveModeSection } = await import('../src/host/prompt-section.js')
 
 describe('真实宿主契约', () => {
-  test('systemPrompt.section({name,order,text}) 被 SystemPrompt 接受并 assemble；未绑定只出重绑定红线', async () => {
+  test('systemPrompt.section({name,order,text}) 被 SystemPrompt 接受并 assemble；无绑定首轮注入完整入口与纪律', async () => {
     const ctx = new Context()
     const sp = new SystemPrompt(ctx, {
       toolOrder: { get: () => [TOOL_ORDER_REST] },
@@ -27,10 +28,12 @@ describe('真实宿主契约', () => {
       personaSuffix: { get: () => '' },
     })
     const store = createPanelStore()
-    const unbound = renderPromptSection(store)
+    const unbound = renderWeaveModeSection(store)
     assert.match(unbound, /ec_panel_bind|⌖/)
-    assert.equal(/阶段=|G1 |G2 |G3 /.test(unbound), false, '未绑定不得含阶段/门数字')
-    const section = { name: 'weave', order: 5010, text: () => renderPromptSection(store) }
+    assert.match(unbound, /确认项目根[\s\S]*init-state[\s\S]*ec_panel_bind/)
+    assert.match(unbound, /两层八角色/)
+    assert.equal(/阶段=|流程：/.test(unbound), false, '无绑定不得含已绑定阶段/流程数字')
+    const section = { name: 'weave', order: 10300, text: () => renderWeaveModeSection(store) }
     assert.doesNotThrow(() => sp.section(section))
     const assembly = await sp.assemble({})
     assert.match(renderPrompt(assembly), /ec_panel_bind|⌖/)
@@ -39,8 +42,8 @@ describe('真实宿主契约', () => {
     assert.equal(Number.isFinite(section.order), true)
   })
 
-  test('真实 defineTool 编译全部 6 个属性映射 DSL spec；apply 注册零异常且无 localDefineTool', () => {
-    const { tools } = createFixture()
+  test('真实 defineTool 编译全部 6 个属性映射 DSL spec；Host apply 零工具且 preset 装配 6 工具', () => {
+    const { tools } = createWeaveFixture()
     assert.equal(tools.length, 6)
     const registered = []
     const ctx = {
@@ -50,7 +53,7 @@ describe('真实宿主契约', () => {
       get(name) { if (name === 'systemPrompt') return undefined; return undefined },
     }
     assert.doesNotThrow(() => apply(ctx, {}))
-    assert.equal(registered.length, 6)
+    assert.equal(registered.length, 0, 'Host 纯基座不得注册工具')
     for (const spec of tools) {
       const compiled = defineTool({ ...spec, output: { schema: { type: 'object', properties: {}, additionalProperties: true }, render: (_a, v) => [{ type: 'text', text: JSON.stringify(v) }] } })
       assert.equal(compiled.name, spec.name)
@@ -61,6 +64,8 @@ describe('真实宿主契约', () => {
       assert.equal(spec.parameters.properties, undefined, `${spec.name} 不能是 JSON Schema object`)
     }
     const src = readFileSync(new URL('../src/host/index.js', import.meta.url), 'utf8')
+    const presetSrc = readFileSync(new URL('../src/host/preset.js', import.meta.url), 'utf8')
     assert.equal(src.includes('localDefineTool'), false)
+    assert.equal(presetSrc.includes('localDefineTool'), false)
   })
 })

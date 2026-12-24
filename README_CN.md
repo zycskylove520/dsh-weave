@@ -20,19 +20,19 @@
 
 ## 安装
 
-需要 DSH 0.1.2-rc.1+、Node >=22.19.0（与 `package.json` `engines` 及 `dsh.compatibility.dshReleases` 一致）。
+需要 DSH >=0.4.0-alpha.1、Node >=22.19.0（与 `package.json` `engines` 一致；不做旧版本兼容）。
 
 1. 克隆本仓库：`git clone https://github.com/zycskylove520/dsh-weave.git`
 2. DSH → 设置 → 插件 → 添加插件 → 选择本仓库目录。
-3. 启用 `@local/dsh-weave`。
+3. 启用 `@local/dsh-weave`，并在**新建会话**的模式芯片从「标准模式」切换到「织物模式」（Agent preset `weave`）。
 
-插件是单 host row + `dsh.client` 声明自动挂载浏览器半端，提供 **6 个 `ec_*` 工具**（4 核心 + 2 面板，均须显式传 `projectRoot`）。**状态唯一真相源为 `<项目根>/.ec-state/state.json`**（远端 `@别名:/...` 经 `ctx.subprocess` ssh 同构读写；本机路径与远端标签同构），宿主侧完全不持有 `.ec-state` 落盘，只维护易失内存投影（`Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + 内存 ring buffer + `callIds` hook 去重表）并通过 hook 广播与 SSE 推给面板。
+插件由 Host 基座（`weaveRuntime`、hooks、HTTP/SSE）与 `preset-weave` 声明的织物模式作用域装配组成，后者提供 **6 个 `ec_*` 工具**（4 核心 + 2 面板，均须显式传 `projectRoot`）、`/ec` 命令与 `systemPrompt.section`；标准模式不装配这些能力。**状态唯一真相源为 `<项目根>/.ec-state/state.json`**（远端 `@别名:/...` 经 `ctx.subprocess` ssh 同构读写；本机路径与远端标签同构），宿主侧完全不持有 `.ec-state` 落盘，只维护易失内存投影（`Map<projectRoot,{state,display,subscribers,ownerSessionId}>` + 内存 ring buffer + `callIds` hook 去重表）并通过 hook 广播与 SSE 推给面板。
 
 ## 三种使用场景
 
 ### 1. 第一次用（空项目）
 
-对 agent 说「开始工程」+ 你要做什么。**第一步它一定会先问你一句**是否在 `<当前会话所处目录>` 进行工程构建（默认候选取会话目录，不是 DSH 自己的 profile 目录）——这是**强制前置询问**，发生在任何目录状态判断之前，不可跳过；你确认或换路径后，若该根尚无 `<root>/.ec-state/state.json`，先 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再由 `ec_panel_bind` 绑定工程根（或在面板点 `⌖` 订阅），所有 `ec_*` 工具显式传这个已确认的 `projectRoot`，宿主侧零 `.ec-state` 落盘。**落定并绑定之后**才按目录实际状态分三种情况走（见下节）。
+在新建会话切到「织物模式」后，直接说你要做什么。**第一步它一定会先问你一句**是否在 `<当前会话所处目录>` 进行工程构建（默认候选取会话目录，不是 DSH 自己的 profile 目录）——这是**强制前置询问**，发生在任何目录状态判断之前，不可跳过；你确认或换路径后，若该根尚无 `<root>/.ec-state/state.json`，先 `ec_stage(mode="init-state", projectRoot)` 原子初始化（只过宿主 cwd 守卫、不依赖内存绑定，已存在返回 `STATE_EXISTS` 不覆盖），再由 `ec_panel_bind` 绑定工程根（或在面板点 `⌖` 订阅），所有 `ec_*` 工具显式传这个已确认的 `projectRoot`，宿主侧零 `.ec-state` 落盘。**落定并绑定之后**才按目录实际状态分三种情况走（见下节）。
 
 ### 2. 融入已有项目
 
@@ -43,7 +43,7 @@
 
 ### 3. 下一次
 
-不用重讲项目背景。说「开始工程」+ 新需求，读已有记忆接着上次的约定走；写码前先 `ec_memory recall` 检索套用，有长期约定变化会写回规范层，下次自动生效。
+不用重讲项目背景。在织物模式新会话里直接说新需求，读已有记忆接着上次的约定走；写码前先 `ec_memory recall` 检索套用，有长期约定变化会写回规范层，下次自动生效。
 
 ## 运行原理（概览）
 

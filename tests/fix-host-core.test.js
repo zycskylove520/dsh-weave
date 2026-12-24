@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import EcGate, {
   DOMAIN_CODES, initialState, statePathOf, parseStateText,
 } from '../src/host/gate-service.js'
@@ -18,7 +18,7 @@ import { parseRemoteRoot, RemoteFs } from '../src/host/remote-fs.js'
 import { configureBackend } from '../src/host/fs-backend.js'
 import { metricsAction, gateLogPathOf } from '../src/host/metrics.js'
 import { createEcCommand } from '../src/host/command.js'
-import { renderPromptSection } from '../src/host/prompt-section.js'
+import { renderWeaveModeSection } from '../src/host/prompt-section.js'
 import { readFileSync as readSrc } from 'node:fs'
 
 const roots = []
@@ -61,7 +61,7 @@ function mockSubprocess(respond) {
 
 describe('D-DLK · init-state 写口解除死锁', () => {
   test('空工程根：先 bind 报 STATE_MISSING → init-state 原子写 → bind 成功 → 再 init 报 STATE_EXISTS 不覆盖', async () => {
-    const { tools, byName, store } = createFixture()
+    const { tools, byName, store } = createWeaveFixture()
     const root = freshRoot()
     const file = statePathOf(root)
     const q = await byName.ec_stage.execute({ mode: 'query', projectRoot: root })
@@ -91,7 +91,7 @@ describe('D-DLK · init-state 写口解除死锁', () => {
   })
 
   test('init-state 先过 HOST_CWD_WRITE_BLOCKED，宿主 cwd 的 .ec-state 不生成 state.json', async () => {
-    const { byName } = createFixture()
+    const { byName } = createWeaveFixture()
     const cwdState = join(process.cwd(), '.ec-state')
     const before = existsSync(cwdState) ? readdirSync(cwdState) : []
     const beforeState = sha(join(cwdState, 'state.json'))
@@ -111,9 +111,9 @@ describe('D-DLK · init-state 写口解除死锁', () => {
       if (cmd.includes('test -e')) return { code: 0, stdout: 'no\n' }
       return { code: 0 }
     })
+    const { byName } = createWeaveFixture()
     configureBackend({ subprocess })
     try {
-      const { byName } = createFixture()
       const r = await byName.ec_stage.execute({ mode: 'init-state', projectRoot: remote })
       assert.equal(r.ok, true, JSON.stringify(r.error))
       assert.equal(r.statePath, `${remote}/.ec-state/state.json`)
@@ -123,17 +123,17 @@ describe('D-DLK · init-state 写口解除死锁', () => {
     } finally { configureBackend({ subprocess: null }) }
   })
 
-  test('prompt-section 重绑定红线含 init-state → bind 引导，写模式集合单一来源', async () => {
+  test('prompt-section 织物模式首轮入口含 init-state → bind 引导，写模式集合单一来源', async () => {
     const { STAGE_WRITE_MODES, MEMORY_WRITE_ACTIONS } = await import('../src/host/write-modes.js')
     assert.equal(STAGE_WRITE_MODES.has('init-state'), true)
     assert.equal(MEMORY_WRITE_ACTIONS.has('write'), true)
-    assert.match(renderPromptSection({ projects: new Map() }), /ec_stage\(mode="init-state"[\s\S]*ec_panel_bind/)
+    assert.match(renderWeaveModeSection({ projects: new Map() }), /ec_stage\(mode="init-state"[\s\S]*ec_panel_bind/)
   })
 })
 
 describe('M1 · hostCwdGuard 大小写与 Win32 设备前缀绕过', () => {
   test('大小写变体、\\\\?\\ / \\\\.\\ 设备前缀与 DSH_HOME/profiles/* 一律 HOST_CWD_WRITE_BLOCKED', async () => {
-    const { tools, byName } = createFixture()
+    const { tools, byName } = createWeaveFixture()
     const cwd = process.cwd()
     const dshHome = nativeHome()
     const profile = join(dshHome, 'profiles', 'desktop')
@@ -163,7 +163,7 @@ function nativeHome() {
 
 describe('M2/M3 · compliance 与 artifact validate 纯读不写盘', () => {
   test('M2 未绑定 compliance 后 state.json sha 不变；state.gateCompliance 不落盘', async () => {
-    const { byName, gate } = createFixture()
+    const { byName, gate } = createWeaveFixture()
     const root = freshRoot()
     await gate.write(initialState(root), root)
     const before = sha(statePathOf(root))
@@ -174,7 +174,7 @@ describe('M2/M3 · compliance 与 artifact validate 纯读不写盘', () => {
     assert.equal(sha(statePathOf(root)), before, '未绑定 compliance 不得写 state.json')
     assert.equal((await gate.read(root)).gateCompliance, null)
     // 绑定后也不写盘
-    const boundStore = createFixture()
+    const boundStore = createWeaveFixture()
     await bindProject(boundStore.store, gate, root, 's1')
     const c = await byName.ec_stage.execute({ mode: 'compliance', projectRoot: root })
     assert.equal(c.ok, true)
@@ -182,7 +182,7 @@ describe('M2/M3 · compliance 与 artifact validate 纯读不写盘', () => {
   })
 
   test('M3 未绑定 + 目标文件存在时 ec_artifact(validate) 不写 state.json、不登记指针', async () => {
-    const { byName, gate, store } = createFixture()
+    const { byName, gate, store } = createWeaveFixture()
     const root = freshRoot()
     await gate.write(initialState(root), root)
     const p = join(root, '.project_memory', 'tmp', 'PRD.md')
@@ -243,7 +243,7 @@ describe('M5 · 畸形远程标签转 INVALID_INPUT 不裸抛', () => {
       assert.ok(caught instanceof Error, '应保留 Error 实例以兼容 assert.throws')
       assert.equal(isHostCwdRoot(label), false, 'isHostCwdRoot 不裸抛')
       assert.equal(hostCwdGuard(label)?.code, 'INVALID_INPUT')
-      const { byName, store, gate } = createFixture()
+      const { byName, store, gate } = createWeaveFixture()
       const r = await byName.ec_stage.execute({ mode: 'query', projectRoot: label })
       assert.equal(r.ok, false)
       assert.equal(r.error.code, 'INVALID_INPUT')
@@ -259,7 +259,7 @@ describe('M5 · 畸形远程标签转 INVALID_INPUT 不裸抛', () => {
 
 describe('M6 · /ec 真实命令注册契约与 projectRoot 唯一绑定解析', () => {
   test('name=ec + handler({rawInput}) 返回 CommandResult；缺绑定 PANEL_NOT_BOUND，多根要求 --root', async () => {
-    const { store, gate, registerEcCommand, runEcCommand } = createFixture()
+    const { store, gate, registerEcCommand, runEcCommand } = createWeaveFixture()
     let def = null
     const ctx = { commands: { register(d) { def = d; return () => {} } } }
     const dispose = registerEcCommand(ctx)
@@ -304,7 +304,7 @@ describe('M7 · 同根并发写串行队列与 tmp 名唯一', () => {
     assert.equal(s1.verification.checks.length, 2)
     assert.equal(readdirSync(join(root, '.ec-state')).some((f) => f.endsWith('.tmp')), false)
 
-    const { byName, store } = createFixture()
+    const { byName, store } = createWeaveFixture()
     await bindProject(store, gate, root, 's1')
     await Promise.all([
       byName.ec_stage.execute({ mode: 'verify', command: 'node --test c', outputDigest: 'ok3', projectRoot: root }),
@@ -316,7 +316,7 @@ describe('M7 · 同根并发写串行队列与 tmp 名唯一', () => {
 
 describe('共享事件契约', () => {
   test('allocateEvent 带 session（缺省 null）；bindProject 无 sid 不广播空 snapshot，有 sid 照常广播', async () => {
-    const { store, gate } = createFixture()
+    const { store, gate } = createWeaveFixture()
     const e1 = allocateEvent(store, { event: 'snapshot', data: {} })
     assert.equal(e1.session, null)
     const e2 = allocateEvent(store, { event: 'snapshot', session: 's1', data: {} })
@@ -342,7 +342,7 @@ describe('共享事件契约', () => {
 
 describe('host should 项', () => {
   test('S2 confirmGoNoGo 显式校验 approve/reject，否则 INVALID_INPUT（不再默认 approve）', async () => {
-    const { gate } = createFixture()
+    const { gate } = createWeaveFixture()
     const root = freshRoot()
     await gate.write(initialState(root), root)
     const s = await gate.read(root)
@@ -351,7 +351,7 @@ describe('host should 项', () => {
     const bad = await gate.confirmGoNoGo(root, '', 'RELEASE.md §')
     assert.equal(bad.error.code, 'INVALID_INPUT')
     assert.equal((await gate.read(root)).releaseDecision, null)
-    const { store, registerEcCommand } = createFixture()
+    const { store, registerEcCommand } = createWeaveFixture()
     let def
     registerEcCommand({ commands: { register(d) { def = d; return () => {} } } })
     await bindProject(store, gate, root, 's1')

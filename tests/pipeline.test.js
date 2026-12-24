@@ -10,12 +10,12 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import { statePathOf } from '../src/host/gate-service.js'
 import { ARTIFACTS_DIR, artifactAction } from '../src/host/artifacts.js'
 import { normalizeProjectRoot } from '../src/host/gate-service.js'
 
-const fixture = createFixture()
+const fixture = createWeaveFixture()
 const byName = fixture.autoByName
 const ecGate = fixture.gate
 const madeRoots = []

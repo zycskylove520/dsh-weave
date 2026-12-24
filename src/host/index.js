@@ -1,7 +1,8 @@
 /**
- * index.js —— @local/dsh-weave 的 host 唯一装配入口（单 row）。
- * 草图 B：apply(ctx) 内创建 createPanelStore()，无全局单例；6 个工具经真实宿主 defineTool 编译，
- * systemPrompt.section 用真实宿主契约 {name,order,text}，HTTP/SSE 与双 hook 由薄适配注册。
+ * index.js —— @local/dsh-weave 的 Host 基座入口（Host row 唯一装配）。
+ * 织物模式唯一入口 · 零向后兼容：Host 只持有 createPanelStore()/EcGate/backend、双 hook、
+ * HTTP/SSE 路由并以 ctx.provide('weaveRuntime') 暴露共享运行时；
+ * 全部 6 个 ec_* 工具、/ec 命令与 systemPrompt.section 仅在 @local/dsh-weave/preset 作用域装配。
  * 真相源唯一为 <projectRoot>/.ec-state/state.json；宿主侧零 .ec-state 落盘。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -10,12 +11,8 @@ import { homedir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import EcGate, { DEFAULT_GATES, setRoleDefaults, statePathOf } from './gate-service.js'
 import { createPanelStore } from './panel-store.js'
-import { createEcTools } from './tools.js'
-import { createPanelTools } from './panel-tools.js'
-import { createEcCommand } from './command.js'
 import { registerPanelHooks } from './panel-hooks.js'
 import { registerPanelRoutes } from './panel-routes.js'
-import { renderPromptSection } from './prompt-section.js'
 import { pendingConfirmOf, recordedDecisionsOf } from './panel-projection.js'
 import { configureBackend } from './fs-backend.js'
 
@@ -177,7 +174,8 @@ const sameOriginOk = (req) => {
 }
 
 /**
- * 插件入口：在一个 apply 内注册全部 host 能力（每次 apply 一份干净内存）。
+ * Host 基座入口：每次 apply 一份干净内存，无全局单例。
+ * 工具、/ec 命令与 systemPrompt.section 一律由 @local/dsh-weave/preset 在 weave preset 作用域装配。
  * @param {import('cordis').Context} ctx 插件上下文
  * @param {object} config 已校验的插件 Config
  */
@@ -198,52 +196,16 @@ export function apply(ctx, config) {
   try { if (typeof ctx.get === 'function') subprocess = ctx.get('subprocess') || null } catch { /* 服务缺失 */ }
   configureBackend({ subprocess })
 
-  const defineTool = hostDeps.defineTool
-  if (!defineTool) {
-    // 取不到宿主 defineTool：显式报错并跳过工具注册，不再伪造本地兜底掩盖契约失配。
-    console.error('[weave] 未找到宿主 @deepseek-ai/dsh-tools 的 defineTool，跳过工具注册（不启用本地兜底）')
-  } else {
-    const specs = [...createEcTools({ store, gate }), ...createPanelTools({ store, gate })]
-    for (const spec of specs) {
-      try {
-        const tool = defineTool({
-          ...spec,
-          output: spec.output || textOutput,
-          async execute(args, exec) { return safe(await spec.execute(args, exec)) },
-        })
-        ctx.effect(() => ctx.tools.register(tool), `weave: tool ${spec.name}`)
-      } catch (e) {
-        console.warn(`[weave] 工具 ${spec.name} 注册失败，已跳过：`, e?.message ?? e)
-      }
-    }
-  }
-
-  // /ec 命令：便利层，失败不阻断激活。
-  const { registerEcCommand } = createEcCommand({ store, gate })
-  try {
-    ctx.effect(() => registerEcCommand(ctx), 'weave: /ec 命令')
-  } catch (e) {
-    console.warn('[weave] /ec 命令注册失败，已降级：', e?.message ?? e)
-  }
-
-  // systemPrompt 注入：真实宿主契约 {name,order,text}，text 每次 assemble 同步读内存绑定。
-  try {
-    const sp = typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined
-    if (sp && typeof sp.section === 'function') {
-      ctx.effect(() => sp.section({
-        name: 'weave',
-        order: 5010,
-        text: () => renderPromptSection(store),
-      }), 'weave: prompt 门状态')
-    }
-  } catch (e) {
-    console.warn('[weave] systemPrompt.section 注册失败，已降级：', e?.message ?? e)
+  // 共享运行时：由 Host row 提供（root realm），preset 作用域只消费不提供，避免服务泄漏审计失败。
+  const runtime = { store, gate, defineTool: hostDeps.defineTool, textOutput, config }
+  if (typeof ctx.provide === 'function') {
+    ctx.effect(() => ctx.provide('weaveRuntime', runtime), 'weave: runtime')
   }
 
   // 双 hook：tools/post-execute（主）+ tools/result（兜底）幂等广播。
   registerPanelHooks(ctx, { store, gate })
 
-  // 同源栅栏只保留 sameOriginOk；已移除旧连接服务的失效栅栏死代码。
+  // 同源栅栏只保留 sameOriginOk。
   registerPanelRoutes(ctx, { store, gate, sameOriginOk, fenceReject: () => false })
 }
 

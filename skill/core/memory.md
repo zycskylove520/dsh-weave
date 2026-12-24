@@ -28,7 +28,7 @@
 ## 3. 检索套用与建库质量闸
 
 - 写业务/核心代码前：`ec_memory recall` 按「模块名 + 横切关注」检索（字面整句优先、零命中分词/二元组回退、相关性排序），把命中条目 id 列进 `.project_memory/tmp/PLAN.md` 的 `constraints`，并调 `ec_stage(mode="plan")` 同步 `state.plan`；无命中标「无既有约定」。每个并行单元各自检索。
-- 「开始工程」建库五步：`ec_memory init` → 分批通读源码（架构/风格/注释/错误处理/接口/数据结构六类维度）→ tmp/PLAN.md 逻辑文档树+覆盖映射 → 五件套落盘 → `ec_memory audit` 质量分 ≥60（RULE ≥35%、配方 ≥3 条含验证、条目 ≥12、无清单式/纯行号证据/single-file-dump）。
+- 织物模式建库五步：`ec_memory init` → 分批通读源码（架构/风格/注释/错误处理/接口/数据结构六类维度）→ tmp/PLAN.md 逻辑文档树+覆盖映射 → 五件套落盘 → `ec_memory audit` 质量分 ≥60（RULE ≥35%、配方 ≥3 条含验证、条目 ≥12、无清单式/纯行号证据/single-file-dump）。
 
 ## 4. 主控唯一写者 + 每次任务完成后必更新
 

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPanelStore, bindProject, publish, subscribeSession, clearSession } from '../src/host/panel-store.js'
 import { sanitizeDisplay, serializeSseFrame, replayPlanOf, snapshotOf } from '../src/host/panel-projection.js'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import EcGate, { initialState, statePathOf } from '../src/host/gate-service.js'
 import { configureBackend } from '../src/host/fs-backend.js'
 import { apply } from '../src/host/index.js'
@@ -79,7 +79,7 @@ describe('面板易失内存模型', () => {
   })
 
   test('ec_stage(query).stateFileExists 三分支：无文件 false、有文件 true、远端标签只读', async () => {
-    const { autoByName } = createFixture()
+    const { autoByName } = createWeaveFixture()
     const none = freshRoot()
     const q0 = await autoByName.ec_stage.execute({ mode: 'query', projectRoot: none })
     assert.equal(q0.ok, true)

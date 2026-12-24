@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import EcGate, { statePathOf } from '../src/host/gate-service.js'
 import { guardWrite, bindProject } from '../src/host/panel-store.js'
 
@@ -23,7 +23,7 @@ const sha = (p) => existsSync(p) ? readFileSync(p, 'utf8') : null
 
 describe('写口前置门与宿主 cwd 守卫', () => {
   test('未绑定时全部写口返回 PANEL_NOT_BOUND 且 state.json sha256 不变；只读口不拦', async () => {
-    const { tools, store } = createFixture()
+    const { tools, store } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const root = freshRoot()
     mkdirSync(join(root, '.ec-state'), { recursive: true })
@@ -63,7 +63,7 @@ describe('写口前置门与宿主 cwd 守卫', () => {
   })
 
   test('HOST_CWD_WRITE_BLOCKED 先于 PANEL_NOT_BOUND：=cwd、profile 根/子目录、.. 折叠；合法业务根与远端标签不误拒', async () => {
-    const { tools } = createFixture()
+    const { tools } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const cwd = process.cwd()
     const dshHome = process.env.DSH_HOME || join(homedir(), '.dsh')
@@ -82,7 +82,7 @@ describe('写口前置门与宿主 cwd 守卫', () => {
   })
 
   test('STATE_MISSING：绑定与 POST /bind 均不创建 <root>/.ec-state 与宿主 cwd 文件，不装内存广播', async () => {
-    const { tools, store } = createFixture()
+    const { tools, store } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const root = freshRoot()
     const cwdState = join(process.cwd(), '.ec-state')
@@ -98,7 +98,7 @@ describe('写口前置门与宿主 cwd 守卫', () => {
   })
 
   test('未绑定 compliance 与 validate（目标文件存在）均不写 state.json', async () => {
-    const { tools, store } = createFixture()
+    const { tools, store } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const root = freshRoot()
     mkdirSync(join(root, '.ec-state'), { recursive: true })

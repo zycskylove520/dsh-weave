@@ -6,12 +6,12 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import { initialState, STATE_DIR_NAME, statePathOf, setRoleDefaults } from '../src/host/gate-service.js'
 import { apply, pendingConfirmOf, recordedDecisionsOf } from '../src/host/index.js'
 import { ARTIFACTS_DIR } from '../src/host/artifacts.js'
 
-const fixture = createFixture()
+const fixture = createWeaveFixture()
 const byName = fixture.autoByName
 const ecGate = fixture.gate
 const runEcCommand = fixture.runEcCommand

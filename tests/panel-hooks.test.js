@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createFixture } from './helpers.js'
+import { createWeaveFixture } from './weave-fixture.js'
 import EcGate, { statePathOf } from '../src/host/gate-service.js'
 import { registerPanelHooks } from '../src/host/panel-hooks.js'
 import { subscribeSession } from '../src/host/panel-store.js'
@@ -34,7 +34,7 @@ async function waitIdle(store) {
 
 describe('双 hook 幂等广播与展示白名单', () => {
   test('tools/post-execute 返回 next()、tools/result 兜底；成功写口只广播一次，失败/只读/未绑定不广播', async () => {
-    const { store, gate, tools } = createFixture()
+    const { store, gate, tools } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const ctx = hookCtx()
     registerPanelHooks(ctx, { store, gate })
@@ -85,7 +85,7 @@ describe('双 hook 幂等广播与展示白名单', () => {
   })
 
   test('ec_panel_update 仅白名单 {title?,note?,badge?}，state.json sha256 不变，未知键拒绝，未绑定 PANEL_NOT_BOUND', async () => {
-    const { tools } = createFixture()
+    const { tools } = createWeaveFixture()
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
     const root = freshRoot()
     mkdirSync(join(root, '.ec-state'), { recursive: true })

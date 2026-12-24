@@ -17,7 +17,7 @@ import {
 } from '../src/host/memory.js'
 import { artifactAction } from '../src/host/artifacts.js'
 import { metricsAction, gateLogPathOf } from '../src/host/metrics.js'
-import { createFixture, promptOf } from './helpers.js'
+import { createWeaveFixture, weavePromptOf } from './weave-fixture.js'
 import { memoryBootstrapped } from '../src/host/prompt-section.js'
 import { STAGE_ORDER, checkGate, nextRole as nextRolePure } from '../src/host/rules.js'
 import EcGate, { STATE_DIR_NAME, statePathOf, DEFAULT_GATES } from '../src/host/gate-service.js'
@@ -25,7 +25,7 @@ import EcGate, { STATE_DIR_NAME, statePathOf, DEFAULT_GATES } from '../src/host/
 const madeRoots = []
 const freshRoot = () => { const r = mkdtempSync(join(tmpdir(), 'ec-memory-')); madeRoots.push(r); return r }
 after(() => { for (const r of madeRoots) { try { rmSync(r, { recursive: true, force: true }) } catch { /* 清理失败不影响测试结论 */ } } })
-const fixture = createFixture()
+const fixture = createWeaveFixture()
 const byName = fixture.autoByName
 const ecGate = fixture.gate
 const runEcCommand = fixture.runEcCommand
@@ -268,14 +268,14 @@ describe('P0-5 recall 检索套用', () => {
 
   test('promptSection：建库未完成持续注入建库指令（init 空骨架不切分支）；达标后切检索纪律', async () => {
     const root = freshRoot()
-    const before = promptOf(root)
+    const before = weavePromptOf(root)
     assert.match(before, /ec_memory audit/)
     assert.match(before, /tmp\/PLAN\.md/)
     assert.ok(!before.includes('ec_memory recall'), '未建库时不该塞检索噪音')
     // BUG-fix(lazy-init)：init 只建空骨架（0 条目、无 PLAN），prompt 必须继续注入建库指令并报进度，
     // 不得因为目录存在就切到检索分支——此前 agent init 后建库指令消失，通读/落盘全靠自觉而偷懒。
     await memoryAction({ action: 'init', projectRoot: root })
-    const afterInit = promptOf(root)
+    const afterInit = weavePromptOf(root)
     assert.match(afterInit, /建库未完成/)
     assert.match(afterInit, /0\/12/)
     assert.ok(!afterInit.includes('ec_memory recall'), '空骨架仍不该塞检索噪音')
@@ -292,11 +292,11 @@ describe('P0-5 recall 检索套用', () => {
       content: [7, 8, 9, 10, 11, 12].map(item).join('\n'),
     })
     await memoryAction({ action: 'write', projectRoot: root, layer: 'tmp', file: 'PLAN', content: '# PLAN\n\n## 覆盖映射\n\n| src | conventions/style.md |\n' })
-    const after = promptOf(root)
+    const after = weavePromptOf(root)
     assert.match(after, /ec_memory recall/)
     assert.match(after, /constraints/)
     // 未确认项目根时只输出红线，不输出阶段数字（P0-3）。
-    const noRoot = promptOf(null)
+    const noRoot = weavePromptOf(null)
     assert.match(noRoot, /尚未绑定任何工程根/)
     assert.ok(!noRoot.includes('阶段='), '无项目根时不得输出阶段/门数字')
   })
@@ -309,7 +309,7 @@ describe('P0-5 recall 检索套用', () => {
       action: 'write', projectRoot: root, layer: 'conventions', file: 'style',
       content: '[RULE B-01] 依赖注入走构造函数。\n  证据: a.py（注入模式）\n  记录: 2026-11-24 · 实测',
     })
-    const prompt = promptOf(root)
+    const prompt = weavePromptOf(root)
     assert.match(prompt, /建库未完成/)
     assert.match(prompt, /1\/12/)
   })
@@ -703,7 +703,7 @@ describe('FIX-3 建库质量闸：配方覆盖 / RULE 占比 / 幻觉条目', ()
 
   test('promptSection 建库提示含配方/OPEN 五件套/证据模式硬要求', async () => {
     const root = freshRoot()
-    const prompt = promptOf(root)
+    const prompt = weavePromptOf(root)
     assert.match(prompt, /RULE 占比/)
     assert.match(prompt, /OPEN BUG-NN/)
     assert.match(prompt, /抄哪个文件/)
@@ -1030,7 +1030,7 @@ describe('NEW-TASK 新需求主动重置 + 六执行岗硬纪律', () => {
     assert.equal(q.tdd.redRecorded, true)
     assert.equal(q.verification.checks.length, 1)
     await memoryAction({ action: 'init', projectRoot: root })
-    const p = promptOf(root)
+    const p = weavePromptOf(root)
     assert.match(p, /TDD 硬门/)
     assert.match(p, /证据先于断言/)
     assert.match(p, /反合理化红线/)
@@ -1039,14 +1039,14 @@ describe('NEW-TASK 新需求主动重置 + 六执行岗硬纪律', () => {
   test('promptSection：两层八角色硬纪律每轮注入；全完成时提示新需求先重置', async () => {
     const root = freshRoot()
     await memoryAction({ action: 'init', projectRoot: root })
-    const p1 = promptOf(root)
+    const p1 = weavePromptOf(root)
     assert.match(p1, /两层八角色/, '两层八角色须每轮注入')
     assert.match(p1, /严格走 product→architect→developer→tester→reviewer→ops 六执行岗流水线/, '六执行岗硬纪律须每轮注入')
     assert.match(p1, /小功能/, '须堵住小功能跳过话术')
     assert.match(p1, /落该岗交接物把它标记为完成/, '须允许岗位快速完成但不可跳过')
     assert.ok(!p1.includes('六执行岗已全部完成'), '未完成时不该提示重置')
     await completedState(root)
-    const p2 = promptOf(root)
+    const p2 = weavePromptOf(root)
     assert.match(p2, /六执行岗已全部完成/, '全完成时须提示')
     assert.match(p2, /new-task/, '须提示 agent 主动重置')
   })
