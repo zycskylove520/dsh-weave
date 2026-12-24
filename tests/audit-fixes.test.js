@@ -13,6 +13,7 @@ import { safePathWithin } from '../src/host/gate-service.js'
 import { renderWeaveModeSection } from '../src/host/prompt-section.js'
 import { allocateEvent, bindProject, createPanelStore } from '../src/host/panel-store.js'
 import { replayPlanOf } from '../src/host/panel-projection.js'
+import { cardOf } from '../src/host/panel-projection.js'
 import { initialState } from '../src/host/gate-service.js'
 import { memoryTargetOf } from '../src/host/memory.js'
 
@@ -23,8 +24,10 @@ const freshRoot = () => {
 }
 after(() => { for (const r of madeRoots) { try { rmSync(r, { recursive: true, force: true }) } catch { /* ignore */ } } })
 
-const createAllArtifacts = async (byName, root) => {
-  for (const kind of ['prd', 'adr', 'contract', 'plan', 'testReport', 'brief', 'findings']) {
+const createAllArtifacts = async (byName, root, withTestReport = true) => {
+  const kinds = ['prd', 'adr', 'contract', 'plan', 'testReport', 'brief', 'findings']
+  for (const kind of kinds) {
+    if (!withTestReport && kind === 'testReport') continue
     const r = await byName.ec_artifact.execute({ action: 'create', kind, projectRoot: root })
     assert.equal(r.ok, true, JSON.stringify(r.error))
   }
@@ -204,5 +207,68 @@ describe('审查遗留项 · P3 边界', () => {
     const root = freshRoot()
     const target = await memoryTargetOf(root, 'architecture', 'style.md')
     assert.equal(target.path, join(root, '.project_memory', 'architecture', 'style.md'))
+  })
+})
+
+describe('审查遗留项 · 在岗岗位与评审阶段可达', () => {
+  test('ec_stage(mode=role) 登记在岗岗位，面板活动节点以 pipeline.role 为准', async () => {
+    const { autoByName: byName, gate } = createWeaveFixture()
+    const root = freshRoot()
+    const r = await byName.ec_stage.execute({ mode: 'role', role: 'reviewer', projectRoot: root })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    assert.equal((await gate.read(root)).pipeline.role, 'reviewer')
+    const store = createPanelStore()
+    store.projects.set(root, { state: await gate.read(root), display: {}, subscribers: new Set(), ownerSessionId: 's' })
+    assert.equal(cardOf(store, root).nextRole, 'reviewer', 'stage 仍为 requirements 时面板也应以登记在岗岗位为准')
+    const bad = await byName.ec_stage.execute({ mode: 'role', role: 'bogus', projectRoot: root })
+    assert.equal(bad.error?.code, 'INVALID_INPUT')
+  })
+
+  test('/ec role 与 role 写模式守卫一致', async () => {
+    const { runEcCommand, gate } = createWeaveFixture()
+    const root = freshRoot()
+    const r = await runEcCommand('/ec role reviewer', root)
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    assert.equal((await gate.read(root)).pipeline.role, 'reviewer')
+  })
+
+  test('G3 过且 testReport 已落盘时 stage 自动推进到 review（两种顺序）', async () => {
+    const { autoByName: byName, gate } = createWeaveFixture()
+    for (const reportFirst of [true, false]) {
+      const root = freshRoot()
+      await createAllArtifacts(byName, root, reportFirst)
+      const g1 = await byName.ec_stage.execute({ mode: 'confirm-gate', gate: 'G1', decisionBasis: 'PRD §1', projectRoot: root })
+      assert.equal(g1.ok, true, JSON.stringify(g1.error))
+      const g2 = await byName.ec_stage.execute({ mode: 'confirm-gate', gate: 'G2', decisionBasis: 'ADR §1', projectRoot: root })
+      assert.equal(g2.ok, true, JSON.stringify(g2.error))
+      await byName.ec_stage.execute({ mode: 'tdd', failingTest: 't.test.js', outputDigest: '1 failing', projectRoot: root })
+      await byName.ec_stage.execute({ mode: 'green', outputDigest: '1/1 pass', projectRoot: root })
+      await byName.ec_stage.execute({ mode: 'verify', command: 'node --test', outputDigest: '1/1 pass', projectRoot: root })
+      const makeReport = () => byName.ec_artifact.execute({
+        action: 'create', kind: 'testReport', path: join(root, '.project_memory', 'tmp', 'REPORT.md'), projectRoot: root,
+      })
+      if (reportFirst) {
+        // 先落自定义报告（合法 tmp 路径），再过 G3
+        assert.equal((await makeReport()).ok, true)
+        const g3 = await byName.ec_stage.execute({
+          mode: 'confirm-gate', gate: 'G3', command: 'node --test', outputDigest: '1/1 pass', projectRoot: root,
+        })
+        assert.equal(g3.ok, true, JSON.stringify(g3.error))
+        assert.equal((await gate.read(root)).stage, 'review')
+      } else {
+        const g3 = await byName.ec_stage.execute({
+          mode: 'confirm-gate', gate: 'G3', command: 'node --test', outputDigest: '1/1 pass', projectRoot: root,
+        })
+        assert.equal(g3.ok, true, JSON.stringify(g3.error))
+        assert.equal((await gate.read(root)).stage, 'testing')
+        assert.equal((await makeReport()).ok, true)
+        assert.equal((await gate.read(root)).stage, 'review')
+      }
+    }
+  })
+
+  test('客户端 fallback 也以 pipeline.role 为优先', () => {
+    const src = readFileSync('src/client/index.js', 'utf8')
+    assert.ok(src.includes("s.pipeline?.role && ['product', 'architect', 'developer', 'tester', 'reviewer', 'ops'].includes(s.pipeline.role)"))
   })
 })

@@ -4,7 +4,7 @@
  * 所有写操作集中在本模块，工具/命令只转发。路径按标签形态规范化，并做 projectRoot 内的防 .. 穿越校验。
  * 无兼容：只读 `.ec-state/state.json`，版本必须为 STATE_VERSION，否则报错。
  */
-import { checkGate, nextRole, gatesBetween, gateComplianceOf, DEFAULT_PIPELINE, STAGE_ORDER, GATE_TARGET_STAGE } from './rules.js'
+import { checkGate, nextRole, gatesBetween, gateComplianceOf, DEFAULT_PIPELINE, STAGE_ORDER, GATE_TARGET_STAGE, ROLE_TIERS } from './rules.js'
 import { posix } from 'node:path'
 import { isAbsoluteFor, isPosixLabel, isRemoteLabel, joinFor, dirnameFor, resolveFor, nativePath } from './ec-path.js'
 import {
@@ -684,6 +684,8 @@ export default class EcGate {
       evidence: `${String(evidence.command ?? '').slice(0, 240)} :: ${String(evidence.outputDigest ?? '').slice(0, 240)}`,
     }
     state.stage = advanceStage(state.stage, 'testing')
+    // G3 已过且测试报告已落盘时直接推进到 review，使评审岗在面板上可见可达。
+    if (state.artifacts.testReport) state.stage = 'review'
     state.metrics.lastGate = 'G3'
     state.updatedAt = Date.now()
     try {
@@ -776,6 +778,10 @@ export default class EcGate {
       // 面板按 role 键读 handoffs（CONTRACT §9）；同一 role 多交接物时保留最新落盘的路径。
       const roleKey = ARTIFACT_TO_ROLE[patch.artifact]
       if (roleKey) state.pipeline.handoffs[roleKey] = safe
+      // 测试报告登记后，若 G3 已过且处于 testing，自动推进到 review（评审岗阶段可达）。
+      if (patch.artifact === 'testReport' && state.gates.G3.passed && state.stage === 'testing') {
+        state.stage = 'review'
+      }
     }
     if (patch.planId) {
       const unit = state.plan.find((u) => u.id === patch.planId)
@@ -813,6 +819,31 @@ export default class EcGate {
       thresholds: { ...roleDefaults.thresholds, ...opts.thresholds },
     }
     return nextRole(await this.read(projectRoot), DEFAULT_PIPELINE, merged)
+  }
+
+  /**
+   * 主控登记当前实际在岗岗位（面板流水线活动节点的权威来源）。
+   * @param {string} projectRoot 项目根
+   * @param {string|null} role 六执行岗之一；null 表示无在岗岗位
+   * @returns {{ok: true, value: object}|{ok: false, error: object}} Result
+   */
+  async setPipelineRole(projectRoot, role) {
+    const next = role === null || role === undefined || role === '' ? null : String(role)
+    if (next !== null && !ROLE_TIERS.execution.includes(next)) {
+      return fail(ecError('INVALID_INPUT', `未知执行岗位：${next}`, { role: next }))
+    }
+    return this.withRootLock(projectRoot, async () => {
+      const state = await this.read(projectRoot)
+      state.pipeline.role = next
+      state.pipeline.status = next ? 'running' : 'pending'
+      state.updatedAt = Date.now()
+      try {
+        await this._writeUnlocked(state, projectRoot)
+        return ok(state)
+      } catch (e) {
+        return fail(ecError('STORAGE_UNAVAILABLE', `登记在岗岗位失败：${e?.message ?? e}`, { role: next }))
+      }
+    })
   }
 
   /**

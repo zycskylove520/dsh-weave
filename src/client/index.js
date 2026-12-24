@@ -372,7 +372,9 @@ window.__ModuleLoader__.load({
       }
       const mode = deriveModeOf(s)
       return {
-        nextRole: STAGE_ROLE[s.stage] ?? null,
+        nextRole: (s.pipeline?.role && ['product', 'architect', 'developer', 'tester', 'reviewer', 'ops'].includes(s.pipeline.role))
+          ? s.pipeline.role
+          : (STAGE_ROLE[s.stage] ?? null),
         mode,
         parallelRoles: mode === 'B' ? (Array.isArray(s.plan) ? s.plan.filter((u) => u?.status === 'todo').map((u) => u.id) : []) : [],
         pendingConfirm,

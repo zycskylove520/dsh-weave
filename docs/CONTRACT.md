@@ -19,7 +19,7 @@
 - 绑定与初始化：`PANEL_NOT_BOUND`（宿主内存无绑定，零文件写入）、`STATE_MISSING`（`<projectRoot>/.ec-state/state.json` 不存在，`ec_panel_bind`/`POST /bind` 不创建任何文件）、`STATE_EXISTS`（`init-state` 时状态已存在，不覆盖）、`HOST_CWD_WRITE_BLOCKED`（`projectRoot` 折叠 `..` 后落入宿主 cwd/profile，文件写入次数为 0）。
 - 既有领域码：`INVALID_INPUT`、`NOT_USER_CONFIRMED`、`MISSING_ARTIFACT`、`NO_EVIDENCE`、`GATE_NOT_PASSED`、`GATE_ORDER`、`PATH_OUT_OF_ROOT`、`STORAGE_UNAVAILABLE`、`INVALID_MEMORY_ENTRY`、`ARTIFACT_OUTSIDE_TMP`、`ARTIFACT_SCHEMA_FAIL`、`NOT_CONTROLLER_CONFIRMED`、`NO_DECISION_BASIS`、`GATE_COMPLIANCE_FAILED`、`TDD_RED_MISSING`、`VERIFY_MISSING`。
 - HTTP 层：领域错误/非法 JSON → 400；异源 → 403；未知路由 → 404；未预期异常 → 500。
-- `PANEL_NOT_BOUND` 覆盖：`ec_stage` 写模式（`confirm-gate`/`new-task`/`tdd`/`green`/`verify`/`plan`/`memory-updated`/`go-no-go`）、`ec_artifact(create)`、`ec_memory(init/write/patch)`、`ec_gate_metrics(record)`、`ec_panel_update`、`/action` 写分支。只读/纯计算模式（`query`/`next-role`/`compliance`、`validate`、`list`/`recall`/`audit`）与 `init-state` 不阻塞（其中 `init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`）；`compliance` 为纯计算、`ec_artifact(validate)` 为纯读不登记指针；`ec_stage(query)` 返回 `stateFileExists:boolean`，只读判定文件存在性。
+- `PANEL_NOT_BOUND` 覆盖：`ec_stage` 写模式（`confirm-gate`/`new-task`/`tdd`/`green`/`verify`/`plan`/`memory-updated`/`go-no-go`/`role`）、`ec_artifact(create)`、`ec_memory(init/write/patch)`、`ec_gate_metrics(record)`、`ec_panel_update`、`/action` 写分支。只读/纯计算模式（`query`/`next-role`/`compliance`、`validate`、`list`/`recall`/`audit`）与 `init-state` 不阻塞（其中 `init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`）；`compliance` 为纯计算、`ec_artifact(validate)` 为纯读不登记指针；`ec_stage(query)` 返回 `stateFileExists:boolean`，只读判定文件存在性。
 
 ## 2. Agent 工具（6 个 · 宿主 `defineTool` 属性映射 DSL）
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | `ec_panel_bind` | 绑定工程根并装入内存广播 | 入参 `{projectRoot, sessionId?}`；`sessionId` 缺省时取 `exec.agent.session.id`，仅订阅发起绑定的会话，其他会话不自动订阅；成功返回 `{ok:true, projectRoot, stateFileExists:true, state, display, subscribers, ownerSessionId, eventId}`；缺文件 `STATE_MISSING` 且不创建文件；重复绑定幂等 |
 | `ec_panel_update` | 仅发布纯展示信息 | `display` 白名单 `{title?,note?,badge?}`，未知键或空对象 `INVALID_INPUT`；绝不读写 `state.json`，不触发 hook 重读 |
-| `ec_stage` | 阶段/门/岗位/证据/计划/发布/合规 | `query` 返回 `stateFileExists` 等只读视图；`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`（缺文件原子写、已存在 `STATE_EXISTS`）；其余写模式过两道守卫；G1/G2 主控拍板须 `decisionBasis`，G3 须 `command`+`outputDigest`，`go-no-go` 须显式 `approve`/`reject` 与 `decisionBasis`；`compliance` 纯计算不写盘，且要求 `state.plan` 单元全 `done` |
+| `ec_stage` | 阶段/门/岗位/证据/计划/在岗登记/发布/合规 | `query` 返回 `stateFileExists` 等只读视图；`init-state` 仅过 `HOST_CWD_WRITE_BLOCKED`（缺文件原子写、已存在 `STATE_EXISTS`）；其余写模式过两道守卫；G1/G2 主控拍板须 `decisionBasis`，G3 须 `command`+`outputDigest`，`go-no-go` 须显式 `approve`/`reject` 与 `decisionBasis`；`role` 主控派发岗位时登记 `state.pipeline.role`（面板活动节点权威来源）；`compliance` 纯计算不写盘，且要求 `state.plan` 单元全 `done` |
 | `ec_artifact` | 交接物模板与结构校验 | `create` 过守卫并登记指针；`validate` 纯读校验不登记指针；`path` 只能落 `.project_memory/tmp/`，越界 `ARTIFACT_OUTSIDE_TMP` |
 | `ec_memory` | 工程记忆建库/五件套/检索/审计 | `init`/`write`/`patch` 过守卫；`query`/`recall`/`audit` 只读；五件套与 `qualityScore ≥60` 语义不变 |
 | `ec_gate_metrics` | GATE-LOG 六字段记录与合规判定 | `record` 过守卫；`list`/`compliance` 只读；落 `.project_memory/tmp/GATE-LOG.md` |

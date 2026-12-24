@@ -67,7 +67,7 @@ export function createWeaveFixture(config = {}) {
     return r
   }
 
-  const WRITE_STAGES = new Set(['confirm-gate', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated'])
+  const WRITE_STAGES = new Set(['confirm-gate', 'new-task', 'tdd', 'green', 'verify', 'plan', 'memory-updated', 'role'])
   const isWriteCall = (name, args) => (
     (name === 'ec_stage' && WRITE_STAGES.has(args?.mode))
     || (name === 'ec_artifact' && args?.action === 'create')

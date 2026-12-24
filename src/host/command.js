@@ -170,6 +170,10 @@ export function createEcCommand({ store, gate }) {
         return r.ok ? { ok: true, command: sub, memoryUpdatedByController: r.value.memoryUpdatedByController } : r
       }
       if (sub === 'compliance') return { ...await gate.checkCompliance(root), command: sub }
+      if (sub === 'role') {
+        const r = await gate.setPipelineRole(root, rest[0] || null)
+        return r.ok ? { ok: true, command: sub, role: r.value.pipeline.role, status: r.value.pipeline.status, stage: r.value.stage } : r
+      }
       if (sub === 'go-no-go') {
         const token = rest.find((a) => !a.startsWith('--'))
         const decision = token === 'no-go' ? 'reject' : token === 'go' ? 'approve' : token
@@ -233,7 +237,7 @@ export function createEcCommand({ store, gate }) {
     try {
       const dispose = commands.register({
         name: 'ec',
-        description: '一语织物统一入口：status / next / new-task / tdd / green / verify / plan / gate / go-no-go / memory-updated / compliance / metrics / memory（工程根由唯一绑定根解析，多根须显式 --root）',
+        description: '一语织物统一入口：status / next / new-task / tdd / green / verify / plan / gate / go-no-go / role / memory-updated / compliance / metrics / memory（工程根由唯一绑定根解析，多根须显式 --root）',
         async handler({ rawInput }) {
           const r = await runEcCommand(String(rawInput ?? '').trim())
           return r.ok

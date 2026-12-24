@@ -6,7 +6,7 @@
 
 | 工具 | 作用 |
 |---|---|
-| `ec_stage` | `query` 读状态（含 `stateFileExists`）；**`init-state` 无绑定先初始化（仅过 `HOST_CWD_WRITE_BLOCKED`，已存在 `STATE_EXISTS` 不覆盖）**；`confirm-gate`（G1/G2 默认主控须 `decisionBasis`，`requireEvidence` 门还须 `command`+`outputDigest`；G3 须 `command`+`outputDigest`）；`next-role` 下一执行岗/并行单元；`new-task` 归档并重置；`tdd`/`green`/`verify` 记红绿灯与验证证据；`plan` 同步 `state.plan`；`memory-updated` 登记主控记忆已更新；`go-no-go` 主控拍板发布决策（须 `decision` + `decisionBasis`）；`compliance` 收尾门合规硬判定（纯计算不写盘） |
+| `ec_stage` | `query` 读状态（含 `stateFileExists`）；**`init-state` 无绑定先初始化（仅过 `HOST_CWD_WRITE_BLOCKED`，已存在 `STATE_EXISTS` 不覆盖）**；`confirm-gate`（G1/G2 默认主控须 `decisionBasis`，`requireEvidence` 门还须 `command`+`outputDigest`；G3 须 `command`+`outputDigest`）；`next-role` 下一执行岗/并行单元；`new-task` 归档并重置；`tdd`/`green`/`verify` 记红绿灯与验证证据；`plan` 同步 `state.plan`；`memory-updated` 登记主控记忆已更新；`go-no-go` 主控拍板发布决策（须 `decision` + `decisionBasis`）；`role` 主控登记当前实际在岗岗位（面板流水线活动节点权威来源）；`compliance` 收尾门合规硬判定（纯计算不写盘） |
 | `ec_artifact` | `create` 生成交接物模板并登记指针；`validate` **纯读校验结构、不登记指针、不写 `state.json`**；`path` 只能落 `.project_memory/tmp/` |
 | `ec_memory` | `init` 建 6 目录+3 根文件+tmp；`write` 写规范（职责目录五件套校验）；`query` 按需读；`recall` 写码前检索套用；`audit` 建库自检与 `qualityScore ≥60`；`patch` 按 id 条目级更新 |
 | `ec_gate_metrics` | GATE-LOG 六字段 `record` / `list`；`action="compliance"` 收尾门合规二元判定（与 `ec_stage(mode="compliance")` 同形） |
@@ -26,7 +26,7 @@
 
 ## 2. `/ec` 子命令
 
-`status` / `next` / `new-task` / `tdd --test <指针> --out <摘要>` / `green --out <摘要>` / `verify --cmd <命令> --out <摘要>` / `plan --units '<JSON数组>'` / `gate <G1|G2|G3> --basis <依据> [--cmd <命令> --out <摘要>] [--confirm]` / `go-no-go <approve|go|reject|no-go> --basis <依据>` / `memory-updated` / `compliance` / `metrics [条数]` / `memory <init|write|query|recall|audit|patch> [--file=名] [--id=ID] [--status=状态] [--kind=类型]`。含空格的参数用引号包裹；`--root <项目根>` 可显式指定根。
+`status` / `next` / `new-task` / `tdd --test <指针> --out <摘要>` / `green --out <摘要>` / `verify --cmd <命令> --out <摘要>` / `plan --units '<JSON数组>'` / `gate <G1|G2|G3> --basis <依据> [--cmd <命令> --out <摘要>] [--confirm]` / `go-no-go <approve|go|reject|no-go> --basis <依据>` / `role <product|architect|developer|tester|reviewer|ops>` / `memory-updated` / `compliance` / `metrics [条数]` / `memory <init|write|query|recall|audit|patch> [--file=名] [--id=ID] [--status=状态] [--kind=类型]`。含空格的参数用引号包裹；`--root <项目根>` 可显式指定根。
 
 ## 3. 会话头、内存投影与面板
 

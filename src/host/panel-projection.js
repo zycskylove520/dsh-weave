@@ -33,7 +33,10 @@ export function cardOf(store, projectRoot) {
     state,
     display: b.display || {},
     stateFileExists: true,
-    nextRole: deriveNextRole(state),
+    // 主控派发时登记的 pipeline.role 是当前实际在岗的权威来源；缺省才由 stage 派生兜底。
+    nextRole: (state.pipeline?.role && ['product', 'architect', 'developer', 'tester', 'reviewer', 'ops'].includes(state.pipeline.role))
+      ? state.pipeline.role
+      : deriveNextRole(state),
     mode: deriveMode(state),
     parallelRoles: deriveParallelRoles(state),
     pendingConfirm: pendingConfirmOf(state),
