@@ -1,6 +1,6 @@
-# Weave (一语织物)
+# 一语织物（Weave）
 
-English | [中文](README_CN.md)
+[English](README.en.md) | 中文
 
 ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0-4db6ac?style=flat-square)
 ![Node](https://img.shields.io/badge/Node-%3E%3D22.19.0-339933?style=flat-square)
@@ -8,156 +8,156 @@ English | [中文](README_CN.md)
 ![Spec](https://img.shields.io/badge/spec-Weave%20skill-8b5cf6?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-> **Speak once, eight roles weave the delivery.**
+> **吩咐一声，八岗分工织成交付。**
 
-Weave is a plugin for DeepSeek Harness: a front desk takes your request, a controller coordinates six specialist roles, you can talk to it at any time, progress is visible in the Loom panel, and your project's conventions and decisions carry over to the next session.
+一语织物是 DeepSeek Harness 的插件：前台接令、主控统筹六个专业岗位分工协作，过程可随时对话、进度一目了然，项目约定与决策自动沉淀，下次接着上次继续。
 
-This plugin is based on the runtime-agnostic [Weave specification skill](https://github.com/zycskylove520/weave); if you don't use DSH, use that pure-Markdown version directly.
+本插件基于通用的 [一语织物（Weave）规范 skill](https://github.com/zycskylove520/weave)；如果不用 DSH，可以直接用那个纯 Markdown 版本。
 
 ---
 
-## Why Weave
+## 为什么需要它
 
-The hard part of delegating engineering work to an agent is rarely typing speed — it is that **conversation, execution and judgment are collapsed into one mind**:
+把代码工程交给一个 agent 时，常见的困境并不是「写得不够快」，而是**对话、执行与判断挤在同一个人身上**：
 
-| Common problem | Consequence |
+| 常见困境 | 后果 |
 |---|---|
-| Chatting with you while editing files | Slow to respond when you need to redirect mid-task |
-| Writing code before requirements are settled | Weeks of work undone by a misunderstood goal |
-| "Should be fine" with no proof | No real command or output to judge whether to trust it |
-| Project conventions live in chat history | Every new session starts from zero; style drifts |
-| One agent carries the whole task | No role separation, no independent review |
+| 既陪你聊天又自己动手改文件 | 忙起来无法及时回应，需求中途变了也来不及同步 |
+| 需求还没确认就开写 | 做到一半才发现方向错了，返工成本全落在最后 |
+| 改完只说「应该没问题」 | 拿不出真实命令与输出，无法判断能不能信 |
+| 项目规范散落在聊天记录里 | 换个会话全部归零，新代码与旧风格越走越远 |
+| 一个 agent 从头扛到尾 | 没有分工、没有独立复核，质量全凭临场发挥 |
 
-Weave separates **conversation from execution**, breaks execution into a **handoff-driven role chain with gates**, and **persists conventions as project memory**. The name says it all: **one word** is the front desk taking your request, **weaving** is eight roles working in order, and **the fabric** is the delivered work plus lasting memory.
+一语织物给出的答案是**把「对话」与「执行」分开，把「执行」拆成有交接、有门禁的岗位链，把「约定」沉淀成可复用的项目记忆**。名字里的三层含义正对应这套机制：**一语**是前台接令，**织**是八岗按序协作，**物**是可交付、可追溯的成果与长期记忆。
 
-## Architecture
+## 架构一览
 
 ```mermaid
 flowchart TB
-    You["You · one request"] --> FD
+    You["你 · 一句话需求"] --> FD
 
-    subgraph Front["Role 0 · Front Desk"]
-        FD["Takes the request · confirms project root via choice card<br/>Relays progress and evidenced conclusions · asks on behalf of backend"]
+    subgraph Front["第 0 岗 · 前台"]
+        FD["接令 · 弹窗确认项目根<br/>转述进度与结论 · 代后台提问"]
     end
 
-    subgraph Back["Backend · Controller coordinating six roles"]
-        CT["Role 1 · Controller<br/>Dispatches · decides at gates with recorded basis · sole memory writer"]
-        subgraph Roles["Six execution roles · ordered by handoff dependencies"]
-            P["Product"] --> A["Architect"] --> D["Developer"] --> T["Tester"] --> R["Reviewer"] --> O["Ops"]
+    subgraph Back["后台 · 主控统筹六岗"]
+        CT["第 1 岗 · 主控<br/>分派 · 代行拍板 · 唯一记忆写者"]
+        subgraph Roles["六执行岗 · 按交接物依赖保序"]
+            P["产品"] --> A["架构"] --> D["研发"] --> T["测试"] --> R["评审"] --> O["运维"]
         end
-        G1["G1 · Acceptance"]
-        G2["G2 · Design"]
-        G3["G3 · Verification"]
+        G1["G1 · 验收标准"]
+        G2["G2 · 技术选型"]
+        G3["G3 · 验证证据"]
         CT --> P
         O --> CT
         P -.-> G1
         A -.-> G2
         T -.-> G3
-        CT -->|decides with basis| G1
-        CT -->|decides with basis| G2
+        CT -->|拍板并留痕| G1
+        CT -->|拍板并留痕| G2
     end
 
-    FD -->|async delegation| CT
-    CT -->|evidenced results| FD
+    FD -->|异步委派| CT
+    CT -->|有证据的结论| FD
     FD --> You
 
-    CT --> MEM["Project Memory<br/>conventions · decisions · history"]
-    MEM -->|reused next session| FD
-    CT -->|writes automatically| PANEL["Loom Panel<br/>stage · gates · next role"]
+    CT --> MEM["工程记忆<br/>规范 · 决策 · 约定"]
+    MEM -->|跨会话沿用| FD
+    CT -->|自动写入| PANEL["织造面板<br/>阶段 · 门 · 下一岗位"]
 ```
 
-## Core strengths
+## 核心特性
 
-### Two tiers, eight roles — conversation stays separate
+### 两层八角色，对话与执行分离
 
-The front desk is your only direct interlocutor: it understands intent, confirms the project root, relays evidenced conclusions and stays responsive, without producing engineering artifacts itself. The backend consists of a controller and six specialists. The controller dispatches, decides and owns memory; the six roles work in dependency order, with conditional parallelism for developer units whose file ownership does not overlap.
+前台是你唯一直接对话的角色：听懂需求、确认项目根、转述有证据的结论、随时可插话；它不亲自写工程产物。后台由主控和六个专业执行岗组成，主控负责分派、拍板与记忆，六岗按依赖顺序接力，研发岗在文件归属不重叠时可条件并行。
 
-### Controller-led decisions with recorded basis
+### 主控统筹，拍板有据
 
-G1 (acceptance criteria), G2 (technical choices) and release go / no-go are decided on your behalf by the controller, with the basis recorded in PRD / ADR / release notes — never asserted verbally. When your own decision is needed, the front desk asks you via a choice card; backend roles never approach you directly.
+G1 验收标准、G2 技术选型与发布 go / no-go 由主控完全代人行拍板，依据必须落到 PRD / ADR / 发布记录中，不口头自报。需要你亲自确认时，由前台弹窗代为询问，后台不会越过前台直接找你。
 
-### Three gates and an evidence chain
+### 三道门与证据链
 
-G1, G2 and G3 advance in order and cannot be back-filled. Production code requires a failing test and red-light record before implementation, and a claim of completion requires real commands and output. Checks that fail are surfaced, not smoothed over, and a binary close-of-task compliance check runs at the end.
+G1（需求验收）、G2（设计选型）、G3（验证检查）按序推进、不可倒序补确认。写生产代码前先有失败的测试与红灯记录，宣称完成前必须有真实命令与输出；未通过的检查不会含糊带过，收尾还会做二元合规判定。
 
-### Handoff-driven, auditable process
+### 交接物驱动，过程可审计
 
-Every role has explicit entry criteria, exit criteria and handoff artifacts (PRD, ADR, contract, plan, test report, review findings, release notes, and more). A defective upstream artifact freezes downstream work and sends it back for revision.
+每个岗位都有明确的进入条件、准出条件与交接物（PRD、ADR、契约、计划、测试报告、评审意见、发布说明等）。上游有缺陷就冻结下游、退回修订，不让带病交接物流到下一环。
 
-### Project memory that survives sessions
+### 工程记忆跨会话沉淀
 
-Architecture, naming and style habits, commenting and error-handling patterns, interface contracts, data structures, decisions and open questions are persisted in the project's own memory directory under a single controller writer. Next session, just state the next request — no need to re-explain the background, and new code stays consistent with the old.
+项目架构、命名习惯、注释与错误处理风格、接口契约、数据结构约定、历史决策与开放问题都沉淀在项目自身的记忆目录中，由主控唯一写者维护。下次换会话直接说新需求即可，不必重讲背景，新代码与旧风格保持一致。
 
-### Local and remote, same experience
+### 本机与远端同构
 
-A project root can point to a local folder or a remote server. The workflow, memory and panel behave identically, so switching environments does not mean switching habits.
+项目根既可以指向本机目录，也可以指向远端服务器；同一套流程、记忆与面板体验一致，不需要在两种环境之间切换习惯。
 
-### Loom panel, progress at a glance
+### 织造面板，进度可见
 
-**The panel is maintained by the agent by default**: stage progress, three gates, next role, handoffs, and display details such as title, note and badge are written and refreshed automatically as work proceeds — you never have to fill it in yourself. Open the Loom panel from the session header to watch; click `⌖` to subscribe or switch project roots, and `⟳` only as a manual refresh fallback. Chinese and English UI text follows DSH's language setting.
+**面板默认由 agent 自动维护**：阶段推进、三道门状态、下一岗位、交接物以及标题、备注、徽标等展示信息都会随工作自动写入并实时刷新，无需你手动填写。会话头可打开「织造面板」查看；点 `⌖` 订阅或切换项目根，`⟳` 仅作手动刷新兜底。中英文文案随 DSH 语言设置即时切换。
 
-## Install & enable
+## 安装与启用
 
-Requires DSH >=0.3.0 and Node >=22.19.0; uses only DSH built-in capabilities, with no third-party plugins.
+需要 DSH >=0.3.0、Node >=22.19.0；仅依赖 DSH 内置能力，不引入任何第三方插件。
 
-1. Clone this repo: `git clone https://github.com/zycskylove520/dsh-weave.git`
-2. In DSH, open **Settings → Plugins → Add plugin** and select the cloned directory.
-3. Once enabled, switch to Weave mode following "How to use" below.
+1. 克隆本仓库：`git clone https://github.com/zycskylove520/dsh-weave.git`
+2. 在 DSH 中打开 **设置 → 插件 → 添加插件**，选择本仓库目录。
+3. 启用插件后，按下方「怎么用」切换到织物模式即可开始。
 
-## How to use
+## 怎么用
 
-1. **Switch to Weave mode first**: start a new session and switch the mode chip from Standard to **「织物模式」 (Weave mode)** — no trigger phrase needed.
-2. **State your request and confirm the project root**: just say what you want to build. The front desk pops up a choice card asking which directory to build in (preferring a path you mentioned, otherwise the current session directory). Work starts after you pick one.
-3. **Let it coordinate**: the controller assigns work across the roles while the front desk relays progress. When your decision is needed, you'll get a choice card.
-4. **Watch the Loom panel**: open it from the session header to see the current stage, three gates, next role and handoffs. **The agent writes and refreshes the panel automatically by default** — no manual entry needed; use `⌖` to subscribe/switch project roots and `⟳` only as a manual refresh fallback.
-5. **Pick up where you left off**: in a new Weave-mode session, simply describe the next request — existing project memory is applied automatically.
+1. **先把模式切换到「织物模式」**：新建会话，在顶部模式芯片从「标准模式」切换为「织物模式」（无需任何触发口令）。
+2. **说出需求并确认项目根**：直接说你要做什么。前台会弹出选项框，让你确认在哪个目录构建（优先取你提到的路径，否则取当前会话目录）；点选确认后开工。
+3. **交给它分工推进**：主控把工作分派给各岗位，前台随时向你转述进度；需要你拍板或澄清时，由前台弹窗询问。
+4. **看「织造面板」**：会话头可打开面板，实时查看当前阶段、三道门、下一岗位与交接物；**面板默认由 agent 自动写入并刷新**，无需你手动填写；点 `⌖` 可订阅/切换项目根，`⟳` 仅作手动刷新兜底。
+5. **下次继续**：新会话切到织物模式后直接提新需求，会自动沿用已沉淀的项目记忆。
 
-### Three typical scenarios
+### 三种典型场景
 
-| Scenario | What happens |
+| 场景 | 会发生什么 |
 |---|---|
-| **Starting fresh** | After confirming the directory via the choice card, work proceeds through requirements → design → implementation → verification → delivery while establishing project memory |
-| **Joining an existing project** | If source exists but memory does not, it first reads the codebase and records architecture and coding habits before changing anything; if memory exists, work follows existing conventions |
-| **Later iterations** | Existing memory carries over; a new request archives the previous run and starts again from requirements, while project memory stays intact |
+| **空项目起步** | 弹窗确认目录后，先按需求 → 设计 → 实现 → 验证 → 交付推进，并在过程中建立项目记忆 |
+| **融入已有项目** | 若已有源码但尚无记忆，会先通读源码、沉淀架构与编写习惯，再开始改动；若记忆已存在，直接按既有约定干活 |
+| **后续迭代** | 读取已有记忆接着上次的约定走；提出新需求时归档上一轮状态、从需求岗重新走完整流程，项目记忆保持不变 |
 
-## Good fit / not a fit
+## 适合与不适合
 
-**Good fit**
+**适合**
 
-- Non-trivial code projects with multi-person or multi-agent collaboration and an auditable process
-- Quality-over-speed work: production code, open-source projects, team projects
-- Teams that want project conventions and past decisions to persist across sessions
-- Projects developed consistently on local machines and remote servers
+- 有一定规模或多人 / 多 agent 协作、需要可审计过程的代码工程
+- 质量重于速度的场景：生产代码、开源项目、团队项目
+- 希望项目规范与历史决策跨会话留存、换会话也能接着既有约定干活的团队
+- 需要在本机与远端服务器之间同构推进的工程
 
-**Not a fit**
+**不适合**
 
-- Casual chat, research, documents or Office work, non-code tasks
-- Throwaway scripts or one-off experiments where role separation and record-keeping add overhead
+- 纯闲聊、查资料、写文档或 Office、非代码任务
+- 追求一步到位的临时小脚本或一次性试验（分工与留痕会带来额外成本）
 
-**Two things to know up front**
+**需要提前知道的两点**
 
-- **Every code task follows the full role pipeline**, including small changes and incremental features — never skipped for being "too simple", so quality stays consistent.
-- **Each new request archives the previous run and starts again from requirements**, while project memory and the confirmed project root stay intact; key decisions are recorded and checks produce real command output before anything is called done.
+- **所有代码任务一律走完整岗位流程**，包括小改动与增量功能；不因「这个太简单」跳过任何岗位，以保证质量一致。
+- **每个新需求都会先归档上一轮状态、从需求岗重新走起**，但项目记忆与已确认的项目根保持不变；关键节点留痕、验证有真实命令与输出，未通过检查不会宣称完成。
 
-## FAQ
+## 常见问题
 
-**Can I change direction mid-task?**
-Yes, just say so. The front desk stays online and hands the new context to the controller, which decides whether to adjust the current stage or archive and restart.
+**中途想改需求怎么办？**
+直接说就行。前台始终在线，会把新信息交给主控，由主控判断是否调整当前阶段或归档重来。
 
-**Do I have to watch it the whole time?**
-No. After dispatch the front desk ends its turn and remains reachable for new messages; it asks via a choice card whenever your decision is needed instead of guessing.
+**一定要一直盯着吗？**
+不需要。分派后前台即可结束本轮、随时响应你的新消息；需要你拍板或澄清时会弹窗询问，不会自己猜着往下走。
 
-**Will it remember the project next session?**
-Yes. Project memory lives with the project — start a new Weave-mode session and state the next request without repeating the background.
+**换个会话还能接上吗？**
+能。项目记忆随项目留存，新会话切到织物模式后直接提需求即可，不必重述背景。
 
-**Do I need to reconfigure after restarting DSH?**
-The project-root subscription is volatile, so the panel will prompt you to re-subscribe after a restart. The project's own state, handoffs and memory are unaffected.
+**重启 DSH 后要重新设置吗？**
+已确认的项目根绑定是易失的，重启后面板会提示重新订阅；项目自身的状态、交接物与记忆不受影响。
 
-## More
+## 更多资料
 
-- [Plugin details](docs/DETAIL.md)
-- [Runtime-agnostic specification skill](https://github.com/zycskylove520/weave)
+- [插件详情](docs/DETAIL.md)
+- [通用规范 skill](https://github.com/zycskylove520/weave)
 
-## License
+## 许可证
 
 MIT
