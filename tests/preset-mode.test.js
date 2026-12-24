@@ -142,6 +142,12 @@ describe('织物模式唯一入口 · 零兼容拓扑', () => {
     assert.match(text, /用户在需求里写出某个路径\*\*不等于\*\*已确认项目根/)
     assert.match(text, /工具级禁止清单/)
     assert.match(text, /`subagent` 异步委派主控/)
+    assert.match(text, /必须调用 DSH 自带 `ask_user_question` 工具弹出选项框/)
+    assert.match(text, /禁止只回一句纯文本等用户打字/)
+    assert.match(text, /允许在必要时弹阻塞提问卡片/)
+    assert.match(text, /后台边界（硬，禁止直接向用户提问）/)
+    assert.match(text, /由前台代为弹窗提问/)
+    assert.equal(text.includes('不弹阻塞提问卡片'), false, '不得用笼统禁词压掉首轮 ask_user_question 选项弹窗')
     assert.equal(read('src/host/preset.js').includes('WEAVE_SECTION_ORDER = 5010'), false)
   })
 
