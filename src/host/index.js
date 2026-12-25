@@ -21,7 +21,7 @@ const SELF_MODULES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '
 
 /**
  * 可能藏着宿主 @deepseek-ai 包的地方（不写死某台机器，按可能性排序）。
- * 包含 Electron 打包宿主树（resources/app、resources/app.asar 与 DSH_INSTALL_DIR 锚点）与插件模块上级树。
+ * 包含 Electron 打包宿主树（execPath 的 resources/app/dsh 与 resources/app）与插件模块上级树。
  * @returns {string[]} 候选根
  */
 export function candidateRoots() {
@@ -61,14 +61,6 @@ export function candidateRoots() {
   const exeDir = dirname(process.execPath)
   push(join(exeDir, 'resources', 'app', 'dsh', 'node_modules', '@deepseek-ai'))
   push(join(exeDir, 'resources', 'app', 'node_modules', '@deepseek-ai'))
-  // DSH 0.3.x 打包为 app.asar：resources/app.asar/dsh/node_modules/@deepseek-ai。
-  push(join(exeDir, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai'))
-  push(join(exeDir, 'resources', 'app.asar', 'node_modules', '@deepseek-ai'))
-  // 宿主注入的 DSH_INSTALL_DIR 指向 @deepseek-ai/dsh 包目录，其上级即 @deepseek-ai 作用域目录。
-  if (process.env.DSH_INSTALL_DIR) {
-    push(dirname(process.env.DSH_INSTALL_DIR))
-    push(join(dirname(process.env.DSH_INSTALL_DIR), 'node_modules', '@deepseek-ai'))
-  }
   // 插件随宿主树分发时，从插件根的上一级向上找宿主 node_modules（跳过插件自身 SELF_MODULES）。
   let moduleUp = dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))))
   for (let i = 0; i < 6 && moduleUp; i++) {

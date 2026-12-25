@@ -10,9 +10,6 @@ const REAL_EXE = 'D:\\Software\\DeepSeek Harness\\DeepSeek Harness.exe'
 const EXE_DIR = 'D:\\Software\\DeepSeek Harness'
 const PACKAGED_HOST_MODULES = join(EXE_DIR, 'resources', 'app', 'dsh', 'node_modules', '@deepseek-ai')
 const APP_LAYER_HOST_MODULES = join(EXE_DIR, 'resources', 'app', 'node_modules', '@deepseek-ai')
-const ASAR_HOST_MODULES = join(EXE_DIR, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai')
-/** 0.3.x 宿主打包为 app.asar；纯 Node 无 asar 支持，真实 import 只能在 Electron 运行时执行。 */
-const asarInPlainNode = () => !process.versions.electron && Boolean(process.env.DSH_INSTALL_DIR?.includes('app.asar'))
 
 const originalExecPath = process.execPath
 delete process.env.DSH_HOST_MODULES
@@ -29,7 +26,6 @@ describe('真实 Electron 宿主树发现', () => {
     const roots = mod.candidateRoots()
     assert.ok(roots.includes(PACKAGED_HOST_MODULES), `候选根应含 ${PACKAGED_HOST_MODULES}`)
     assert.ok(roots.includes(APP_LAYER_HOST_MODULES), `候选根应含 ${APP_LAYER_HOST_MODULES}`)
-    assert.ok(roots.includes(ASAR_HOST_MODULES), `候选根应含 0.3.x asar 宿主树 ${ASAR_HOST_MODULES}`)
   })
 
   test('candidateRoots 保持 DSH_HOST_MODULES / APPDATA / DSH_HOME 原有候选顺序', () => {
@@ -47,16 +43,11 @@ describe('真实 Electron 宿主树发现', () => {
 
   test('无 DSH_HOST_MODULES 时 fromHostTree 命中真实宿主 dsh-tools 的 defineTool', async () => {
     assert.equal(typeof mod.fromHostTree, 'function', 'fromHostTree 应导出供宿主发现探针')
-    if (asarInPlainNode()) {
-      assert.ok(mod.candidateRoots().includes(ASAR_HOST_MODULES), '纯 Node 下须至少覆盖 asar 宿主树候选根')
-      return
-    }
     const dtMod = await mod.fromHostTree('dsh-tools')
     assert.equal(typeof dtMod?.defineTool, 'function', '应从真实宿主树加载 defineTool')
   })
 
   test('无 DSH_HOST_MODULES 时 preset 作用域经真实宿主 defineTool 注册全部 6 个工具且无跳过日志', () => {
-    if (asarInPlainNode()) return // 真实 defineTool 编译由 Electron 运行时下的宿主契约测试覆盖
     const errors = []
     const originalError = console.error
     console.error = (...args) => errors.push(args.map(String).join(' '))

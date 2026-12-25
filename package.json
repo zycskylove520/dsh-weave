@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-weave",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "DSH-specific two-tier eight-role engineering pipeline exposed as the Weave agent preset (织物模式): host base plus preset-scoped tools, /ec command and prompt section, with controller-held gate decisions, recorded decision basis, sole-writer project memory, and binary close-of-task gate compliance.",
@@ -25,7 +25,7 @@
   ],
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.3.0-rc.5"
+    "dsh": ">=0.3.0"
   },
   "scripts": {
     "check": "node --check src/host/index.js && node --check src/host/preset.js && node --check src/client/index.js && node --check src/host/gate-service.js && node --check src/host/ec-path.js && node --check src/host/rules.js && node --check src/host/tools.js && node --check src/host/command.js && node --check src/host/artifacts.js && node --check src/host/memory.js && node --check src/host/metrics.js && node --check src/host/remote-fs.js && node --check src/host/fs-backend.js && node --check src/host/panel-projection.js && node --check src/host/panel-store.js && node --check src/host/panel-hooks.js && node --check src/host/panel-routes.js && node --check src/host/panel-tools.js && node --check src/host/prompt-section.js && node --check src/host/write-modes.js",
