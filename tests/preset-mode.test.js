@@ -36,19 +36,22 @@ describe('织物模式唯一入口 · 零兼容拓扑', () => {
     assert.match(patch, /id:\s*weave-engine/)
     assert.match(patch, /@local\/dsh-weave\/preset/)
     assert.match(patch, /maxDepth:\s*2/, 'tool-subagent 须限制子代理嵌套深度为 2')
-    // standard.patch.yml（DSH 0.4.0-alpha.1，app.asar 内）实测基线插件行集合
+    // standard.patch.yml（DSH 0.3.0-rc.5，app.asar 内）实测基线插件行集合
     const stdNames = [
-      '@deepseek-ai/dsh-persona', '@deepseek-ai/dsh-progress-updates', '@deepseek-ai/dsh-agent-instructions',
+      '@deepseek-ai/dsh-persona', '@deepseek-ai/dsh-agent-instructions',
       '@deepseek-ai/dsh-time-context', '@deepseek-ai/dsh-tool-bash', '@deepseek-ai/dsh-tool-pwsh',
       '@deepseek-ai/dsh-tool-fs', '@deepseek-ai/dsh-tool-fs-search', '@deepseek-ai/dsh-tool-jobs',
       '@deepseek-ai/dsh-tool-schedule', '@deepseek-ai/dsh-skill-filesystem', '@deepseek-ai/dsh-tool-skill',
       '@deepseek-ai/dsh-command-goal', '@deepseek-ai/dsh-tool-goal', 'cordis:group',
-      '@deepseek-ai/dsh-tool-subagent-control', '@deepseek-ai/dsh-tool-subagent', '@deepseek-ai/dsh-tool-ask-user',
+      '@deepseek-ai/dsh-tool-subagent-control', '@deepseek-ai/dsh-tool-subagent',
+      '@deepseek-ai/dsh-workflow-ptc', '@deepseek-ai/dsh-tool-workflow',
+      '@deepseek-ai/dsh-tool-ask-user',
       '@deepseek-ai/dsh-tool-todo', '@deepseek-ai/dsh-tool-web', '@deepseek-ai/dsh-tool-cordis',
       '@deepseek-ai/dsh-tool-present', '@deepseek-ai/dsh-tool-document', '@deepseek-ai/dsh-plugin-manager/tools',
       '@deepseek-ai/dsh-plugin-market/tools',
     ]
     for (const name of stdNames) assert.ok(patch.includes(name), `preset-weave 缺 standard 基线行 ${name}`)
+    assert.equal(patch.includes('@deepseek-ai/dsh-progress-updates'), false, '0.3.0-rc.5 无此插件，不得声明')
   })
 
   test('AC-08/package.json：新增 ./preset 导出，删 compatibility，DSH >=0.3.0-rc.5', () => {

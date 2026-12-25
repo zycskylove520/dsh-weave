@@ -4,20 +4,41 @@
  */
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const HOST_MODULES = 'D:/Software/DeepSeek Harness/resources/app/dsh/node_modules/@deepseek-ai'
-process.env.DSH_HOST_MODULES = HOST_MODULES
-const { defineTool } = await import(pathToFileURL(`${HOST_MODULES}/dsh-tools/lib/index.js`).href)
-const { SystemPrompt, TOOL_ORDER_REST, renderPrompt } = await import(pathToFileURL(`${HOST_MODULES}/dsh-system-prompt/lib/index.js`).href)
-const { Context } = await import(pathToFileURL(`${HOST_MODULES}/cordis/lib/index.js`).href)
+const EXE_DIR = 'D:/Software/DeepSeek Harness'
+const HOST_MODULES = [
+  `${EXE_DIR}/resources/app.asar/dsh/node_modules/@deepseek-ai`,
+  `${EXE_DIR}/resources/app/dsh/node_modules/@deepseek-ai`,
+].find((p) => existsSync(`${p}/dsh-tools/lib/index.js`))
+if (HOST_MODULES) process.env.DSH_HOST_MODULES = HOST_MODULES
+const { defineTool } = HOST_MODULES ? await import(pathToFileURL(`${HOST_MODULES}/dsh-tools/lib/index.js`).href) : {}
+const { SystemPrompt, TOOL_ORDER_REST, renderPrompt } = HOST_MODULES
+  ? await import(pathToFileURL(`${HOST_MODULES}/dsh-system-prompt/lib/index.js`).href)
+  : {}
+const { Context } = HOST_MODULES ? await import(pathToFileURL(`${HOST_MODULES}/cordis/lib/index.js`).href) : {}
 const { apply } = await import('../src/host/index.js')
 const { createWeaveFixture } = await import('./weave-fixture.js')
 const { createPanelStore } = await import('../src/host/panel-store.js')
 const { renderWeaveModeSection } = await import('../src/host/prompt-section.js')
+const { candidateRoots } = await import('../src/host/index.js')
 
-describe('真实宿主契约', () => {
+describe('宿主树发现（0.3.x app.asar）', () => {
+  test('candidateRoots 含 app.asar 宿主树与 DSH_INSTALL_DIR 派生根', () => {
+    const roots = candidateRoots()
+    if (process.env.DSH_INSTALL_DIR) {
+      assert.ok(roots.includes(dirname(process.env.DSH_INSTALL_DIR)), '应含 DSH_INSTALL_DIR 的 @deepseek-ai 作用域目录')
+    }
+    if (String(process.execPath).toLowerCase().includes('deepseek harness.exe')) {
+      assert.ok(roots.includes(`${EXE_DIR}/resources/app.asar/dsh/node_modules/@deepseek-ai`))
+    }
+  })
+})
+
+const describeHost = HOST_MODULES ? describe : describe.skip
+describeHost('真实宿主契约', () => {
   test('systemPrompt.section({name,order,text}) 被 SystemPrompt 接受并 assemble；无绑定首轮注入完整入口与纪律', async () => {
     const ctx = new Context()
     const sp = new SystemPrompt(ctx, {

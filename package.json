@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-weave",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "DSH-specific two-tier eight-role engineering pipeline exposed as the Weave agent preset (织物模式): host base plus preset-scoped tools, /ec command and prompt section, with controller-held gate decisions, recorded decision basis, sole-writer project memory, and binary close-of-task gate compliance.",
