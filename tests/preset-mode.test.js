@@ -51,10 +51,10 @@ describe('织物模式唯一入口 · 零兼容拓扑', () => {
     for (const name of stdNames) assert.ok(patch.includes(name), `preset-weave 缺 standard 基线行 ${name}`)
   })
 
-  test('AC-08/package.json：新增 ./preset 导出，删 compatibility，最低 DSH >=0.3.0', () => {
+  test('AC-08/package.json：新增 ./preset 导出，删 compatibility，DSH >=0.3.0-rc.5', () => {
     const pkg = JSON.parse(read('package.json'))
     assert.equal(pkg.exports['./preset'], './src/host/preset.js')
-    assert.match(pkg.engines.dsh, /0\.3\.0/)
+    assert.equal(pkg.engines.dsh, '>=0.3.0-rc.5')
     assert.equal(pkg.dsh.compatibility, undefined)
     assert.match(pkg.scripts.check, /src\/host\/preset\.js/)
   })

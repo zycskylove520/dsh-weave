@@ -1,7 +1,7 @@
 # CONTRACT · 宿主零落盘内存投影 + 面板 SSE 绑定（接口契约总览）
 
 > **契约权威**：逐字段签名以本包 `src/host/` 与 `src/client/` 源码为准；本文件是面向实现与集成的契约总览，面向使用者请见 `README.md` / `docs/DETAIL.md`。
-> **最低版本**：DSH `>=0.3.0`、Node `>=22.19.0`（与 `package.json` `engines` 一致）。
+> **版本要求**：DSH `>=0.3.0-rc.5`、Node `>=22.19.0`（与 `package.json` `engines` 一致）。
 > **边界声明**：本篇管本插件的外部接口与错误语义概览（Agent 工具、HTTP/SSE 路由、内存投影、hook 广播、真实宿主契约与 Client 契约）；不管内部实现算法（见 `.project_memory/tmp/ADR.md`）、不重复 PRD 验收条目（见 `.project_memory/tmp/PRD.md`）。
 
 ---

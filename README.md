@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 中文
 
-![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0-4db6ac?style=flat-square)
+![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0-rc.5-4db6ac?style=flat-square)
 ![Node](https://img.shields.io/badge/Node-%3E%3D22.19.0-339933?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-DSH%20built--in%20only-2c547e?style=flat-square)
 ![Spec](https://img.shields.io/badge/spec-Weave%20skill-8b5cf6?style=flat-square)
@@ -98,7 +98,7 @@ G1（需求验收）、G2（设计选型）、G3（验证检查）按序推进�
 
 ## 安装与启用
 
-需要 DSH >=0.3.0、Node >=22.19.0；仅依赖 DSH 内置能力，不引入任何第三方插件。
+需要 DSH >=0.3.0-rc.5、Node >=22.19.0；仅依赖 DSH 内置能力，不引入任何第三方插件。
 
 1. 克隆本仓库：`git clone https://github.com/zycskylove520/dsh-weave.git`
 2. 在 DSH 中打开 **设置 → 插件 → 添加插件**，选择本仓库目录。

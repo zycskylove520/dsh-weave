@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0-4db6ac?style=flat-square)
+![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0-rc.5-4db6ac?style=flat-square)
 ![Node](https://img.shields.io/badge/Node-%3E%3D22.19.0-339933?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-DSH%20built--in%20only-2c547e?style=flat-square)
 ![Spec](https://img.shields.io/badge/spec-Weave%20skill-8b5cf6?style=flat-square)
@@ -98,7 +98,7 @@ A project root can point to a local folder or a remote server. The workflow, mem
 
 ## Install & enable
 
-Requires DSH >=0.3.0 and Node >=22.19.0; uses only DSH built-in capabilities, with no third-party plugins.
+Requires DSH >=0.3.0-rc.5 and Node >=22.19.0; uses only DSH built-in capabilities, with no third-party plugins.
 
 1. Clone this repo: `git clone https://github.com/zycskylove520/dsh-weave.git`
 2. In DSH, open **Settings → Plugins → Add plugin** and select the cloned directory.
